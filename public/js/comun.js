@@ -6,14 +6,16 @@ function mostrar(texto, tipo = '') {
 }
 
 async function solicitar(url, opciones = {}) {
+    const esFormData = opciones.body instanceof FormData;
     const response = await fetch(url, {
         credentials: 'same-origin',
         ...opciones,
         headers: {
-            ...(opciones.body ? { 'Content-Type': 'application/json' } : {}),
+            ...(opciones.body && !esFormData ? { 'Content-Type': 'application/json' } : {}),
             ...opciones.headers
         }
     });
+    // ... el resto queda igual
     const data = await response.json().catch(() => ({}));
 
     if (response.status === 401) {

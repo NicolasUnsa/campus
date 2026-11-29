@@ -438,3 +438,21 @@ textarea {
 .etiqueta-venta { background: var(--rojo-suave); color: var(--rojo); }
 .etiqueta-intercambio { background: #e0f2fe; color: #075985; }
 .etiqueta-donacion { background: #d1fae5; color: var(--exito); }
+
+.publicacion-img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-bottom: 0.75rem;
+    background: #e5e5e5;
+}
+
+.portada-libro {
+    width: 48px;
+    height: 64px;
+    object-fit: cover;
+    border-radius: 4px;
+    display: block;
+    background: #e5e5e5;
+}

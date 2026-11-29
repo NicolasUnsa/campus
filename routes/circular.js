@@ -6,6 +6,9 @@ const {
     publicacionSchema, solicitudSchema, respuestaSchema,
     reporteSchema, calificacionSchema, idParamSchema
 } = require('../schemas/validaciones');
+const { subirImagenPublicacion } = require('../middleware/subidas');
+const { limiteSubidas } = require('../middleware/limitadores');
+const { subirImagen, borrarImagen } = require('../utils/supabase');
 
 const router = express.Router();
 router.use(requiereAutenticacion);  
@@ -38,22 +41,37 @@ router.get('/publicaciones/mias', async (req, res, next) => {
     } catch (e) { next(e); }
 });
 
-router.post('/publicaciones', validar(publicacionSchema), async (req, res, next) => {
-    try {
-        const { titulo, descripcion, categoria, tipo, precio, condicion } = req.body;
-        const r = await pool.query(
-            `INSERT INTO circular.publicaciones
-                 (usuario_id, titulo, descripcion, categoria, tipo, precio, condicion)
-             VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
-            [
-                req.cuenta.id, titulo, descripcion || null, categoria || null, tipo,
-                tipo === 'venta' ? precio : null,
-                condicion || null
-            ]
-        );
-        res.status(201).json(r.rows[0]);
-    } catch (e) { next(e); }
-});
+router.post('/publicaciones', limiteSubidas, subirImagenPublicacion, validar(publicacionSchema),
+    async (req, res, next) => {
+        let imagenUrl = null;
+        try {
+            const { titulo, descripcion, categoria, tipo, precio, condicion } = req.body;
+
+            if (req.file) {
+                imagenUrl = await subirImagen(
+                    req.file.buffer, req.file.mimetype, `publicaciones/${req.cuenta.id}`
+                );
+            }
+
+            const r = await pool.query(
+                `INSERT INTO circular.publicaciones
+                     (usuario_id, titulo, descripcion, categoria, tipo, precio, condicion, imagen_url)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+                [
+                    req.cuenta.id, titulo, descripcion || null, categoria || null, tipo,
+                    tipo === 'venta' ? precio : null,
+                    condicion || null,
+                    imagenUrl
+                ]
+            );
+            res.status(201).json(r.rows[0]);
+        } catch (e) {
+            // si falló la BD, no dejamos la foto huérfana en el bucket
+            if (imagenUrl) await borrarImagen(imagenUrl);
+            next(e);
+        }
+    }
+);
 
 router.patch('/publicaciones/:id/entregar', validar(idParamSchema, 'params'),
     async (req, res, next) => {
@@ -78,12 +96,13 @@ router.delete('/publicaciones/:id', validar(idParamSchema, 'params'),
             const r = await pool.query(
                 `DELETE FROM circular.publicaciones
                  WHERE id = $1 AND (usuario_id = $2 OR $3::text = 'admin')
-                 RETURNING id`,
+                 RETURNING id, imagen_url`,
                 [req.params.id, req.cuenta.id, req.cuenta.rol]
             );
             if (r.rowCount === 0) {
                 return res.status(404).json({ message: 'Publicación no encontrada.' });
             }
+            await borrarImagen(r.rows[0].imagen_url);
             res.json({ message: 'Publicación eliminada.' });
         } catch (e) { next(e); }
     }

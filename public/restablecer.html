@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C.A.M.P.U.S | Restablecer contraseña</title>
+    <link rel="stylesheet" href="/css/estilos.css">
+    <script src="/js/comun.js" defer></script>
+    <script src="/js/restablecer.js" defer></script>
+</head>
+<body>
+    <header class="encabezado">
+        <div class="contenedor">
+            <h1>C.A.M.P.U.S</h1>
+            <p>Sistema de gestión académica</p>
+        </div>
+    </header>
+
+    <main class="contenedor">
+        <section class="tarjeta">
+            <h2>Restablecer contraseña</h2>
+            <form id="formRestablecer">
+                <div class="campo">
+                    <label for="password">Nueva contraseña</label>
+                    <input type="password" id="password" required minlength="8" maxlength="72" autocomplete="new-password">
+                </div>
+                <div class="campo">
+                    <label for="confirmarPassword">Confirmar contraseña</label>
+                    <input type="password" id="confirmarPassword" required autocomplete="new-password">
+                </div>
+                <button type="submit" class="boton">Cambiar contraseña</button>
+            </form>
+            <p id="mensaje" class="mensaje" role="alert"></p>
+        </section>
+    </main>
+
+    <footer class="pie">
+        <p>C.A.M.P.U.S · 2026</p>
+    </footer>
+</body>
+</html>

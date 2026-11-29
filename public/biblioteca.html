@@ -35,6 +35,7 @@
                 <table>
                     <thead>
                         <tr>
+                            <th>Portada</th>
                             <th>Título</th>
                             <th>Autor</th>
                             <th>Categoría</th>
@@ -43,7 +44,7 @@
                         </tr>
                     </thead>
                     <tbody id="tablaCatalogo">
-                        <tr><td colspan="5">Cargando catálogo...</td></tr>
+                        <tr><td colspan="6">Cargando catálogo...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -111,6 +112,10 @@
                     <div class="campo">
                         <label for="libroCategoria">Categoría (opcional)</label>
                         <input type="text" id="libroCategoria" maxlength="80">
+                    </div>
+                    <div class="campo campo-ancho">
+                        <label for="libroImagen">Portada (opcional · JPG, PNG o WEBP · máx. 3 MB)</label>
+                        <input type="file" id="libroImagen" accept="image/jpeg,image/png,image/webp">
                     </div>
                 </div>
                 <button type="submit" class="boton">Agregar libro</button>

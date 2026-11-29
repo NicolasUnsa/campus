@@ -61,6 +61,16 @@ function crearTarjeta(p) {
     }
 
     tarjeta.append(acciones);
+
+    if (p.imagen_url) {
+    const img = document.createElement('img');
+    img.src = p.imagen_url;
+    img.alt = p.titulo;
+    img.loading = 'lazy';
+    img.className = 'publicacion-img';
+    tarjeta.prepend(img);
+    }
+
     return tarjeta;
 }
 
@@ -240,25 +250,31 @@ actualizarCampoPrecio();
 document.getElementById('formPublicacion').addEventListener('submit', async (evento) => {
     evento.preventDefault();
 
-    const cuerpo = {
-        titulo: document.getElementById('pubTitulo').value,
-        tipo: selectTipo.value
-    };
+    const datos = new FormData();
+    datos.append('titulo', document.getElementById('pubTitulo').value);
+    datos.append('tipo', selectTipo.value);
+
     const descripcion = document.getElementById('pubDescripcion').value.trim();
     const categoria = document.getElementById('pubCategoria').value.trim();
     const condicion = document.getElementById('pubCondicion').value;
     const precio = document.getElementById('pubPrecio').value;
 
-    if (descripcion) cuerpo.descripcion = descripcion;
-    if (categoria) cuerpo.categoria = categoria;
-    if (condicion) cuerpo.condicion = condicion;
-    if (cuerpo.tipo === 'venta' && precio !== '') cuerpo.precio = precio;
+    if (descripcion) datos.append('descripcion', descripcion);
+    if (categoria) datos.append('categoria', categoria);
+    if (condicion) datos.append('condicion', condicion);
+    if (selectTipo.value === 'venta' && precio !== '') datos.append('precio', precio);
+
+    const archivo = document.getElementById('pubImagen').files[0];
+    if (archivo) {
+        if (archivo.size > 3 * 1024 * 1024) {
+            mostrar('La imagen no puede pesar más de 3 MB.', 'mensaje-error');
+            return;
+        }
+        datos.append('imagen', archivo);
+    }
 
     try {
-        await solicitar('/api/circular/publicaciones', {
-            method: 'POST',
-            body: JSON.stringify(cuerpo)
-        });
+        await solicitar('/api/circular/publicaciones', { method: 'POST', body: datos });
         evento.target.reset();
         actualizarCampoPrecio();
         mostrar('Material publicado.', 'mensaje-exito');

@@ -5,6 +5,9 @@ const { requiereAutenticacion, requiereAdmin } = require('../middleware/auth');
 const {
     libroSchema, ejemplarSchema, libroIdSchema, idParamSchema
 } = require('../schemas/validaciones');
+const { subirImagenPublicacion } = require('../middleware/subidas');
+const { limiteSubidas } = require('../middleware/limitadores');
+const { subirImagen, borrarImagen } = require('../utils/supabase');
 
 const router = express.Router();
 router.use(requiereAutenticacion);   
@@ -19,7 +22,7 @@ const ESTADO_CALCULADO = `
 router.get('/libros', async (req, res, next) => {
     try {
         const r = await pool.query(
-            `SELECT l.id, l.titulo, l.autor, l.isbn, l.categoria,
+            `SELECT l.id, l.titulo, l.autor, l.isbn, l.categoria, l.imagen_url,
                     COUNT(e.id) FILTER (WHERE e.estado = 'disponible')::int AS disponibles
              FROM biblioteca.libros l
              LEFT JOIN biblioteca.ejemplares e ON e.libro_id = l.id
@@ -30,17 +33,28 @@ router.get('/libros', async (req, res, next) => {
     } catch (e) { next(e); }
 });
 
-router.post('/libros', requiereAdmin, validar(libroSchema), async (req, res, next) => {
-    try {
-        const { titulo, autor, isbn, categoria } = req.body;
-        const r = await pool.query(
-            `INSERT INTO biblioteca.libros (titulo, autor, isbn, categoria)
-             VALUES ($1, $2, $3, $4) RETURNING *`,
-            [titulo, autor, isbn || null, categoria || null]
-        );
-        res.status(201).json(r.rows[0]);
-    } catch (e) { next(e); }
-});
+router.post('/libros', requiereAdmin, limiteSubidas, subirImagenPublicacion, validar(libroSchema),
+    async (req, res, next) => {
+        let imagenUrl = null;
+        try {
+            const { titulo, autor, isbn, categoria } = req.body;
+
+            if (req.file) {
+                imagenUrl = await subirImagen(req.file.buffer, req.file.mimetype, 'libros');
+            }
+
+            const r = await pool.query(
+                `INSERT INTO biblioteca.libros (titulo, autor, isbn, categoria, imagen_url)
+                 VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+                [titulo, autor, isbn || null, categoria || null, imagenUrl]
+            );
+            res.status(201).json(r.rows[0]);
+        } catch (e) {
+            if (imagenUrl) await borrarImagen(imagenUrl);
+            next(e);
+        }
+    }
+);
 
 router.post('/ejemplares', requiereAdmin, validar(ejemplarSchema), async (req, res, next) => {
     try {

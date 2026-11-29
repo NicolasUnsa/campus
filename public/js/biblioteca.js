@@ -16,7 +16,7 @@ function pintarCatalogo() {
 
     cuerpoCatalogo.replaceChildren();
     if (lista.length === 0) {
-        cuerpoCatalogo.append(filaVacia(5, 'No hay libros para mostrar.'));
+        cuerpoCatalogo.append(filaVacia(6, 'No hay libros para mostrar.'));
         return;
     }
 
@@ -24,9 +24,23 @@ function pintarCatalogo() {
         const boton = l.disponibles > 0
             ? crearBoton('Pedir prestado', '', () => pedirPrestamo(l.id))
             : crearBoton('Reservar', 'boton-secundario', () => reservar(l.id));
-        cuerpoCatalogo.append(
-            fila([l.titulo, l.autor, l.categoria || '-', l.disponibles], [boton])
-        );
+
+        const tr = fila([l.titulo, l.autor, l.categoria || '-', l.disponibles], [boton]);
+
+        const celdaPortada = document.createElement('td');
+        if (l.imagen_url) {
+            const img = document.createElement('img');
+            img.src = l.imagen_url;
+            img.alt = `Portada de ${l.titulo}`;
+            img.loading = 'lazy';
+            img.className = 'portada-libro';
+            celdaPortada.append(img);
+        } else {
+            celdaPortada.textContent = '-';
+        }
+        tr.prepend(celdaPortada);
+
+        cuerpoCatalogo.append(tr);
     });
 }
 
@@ -119,20 +133,27 @@ async function cargarPrestamosAdmin() {
 
 document.getElementById('formLibro').addEventListener('submit', async (evento) => {
     evento.preventDefault();
-    const cuerpo = {
-        titulo: document.getElementById('libroTitulo').value,
-        autor: document.getElementById('libroAutor').value
-    };
+
+    const datos = new FormData();
+    datos.append('titulo', document.getElementById('libroTitulo').value);
+    datos.append('autor', document.getElementById('libroAutor').value);
+
     const isbn = document.getElementById('libroIsbn').value.trim();
     const categoria = document.getElementById('libroCategoria').value.trim();
-    if (isbn) cuerpo.isbn = isbn;
-    if (categoria) cuerpo.categoria = categoria;
+    if (isbn) datos.append('isbn', isbn);
+    if (categoria) datos.append('categoria', categoria);
+
+    const archivo = document.getElementById('libroImagen').files[0];
+    if (archivo) {
+        if (archivo.size > 3 * 1024 * 1024) {
+            mostrar('La imagen no puede pesar más de 3 MB.', 'mensaje-error');
+            return;
+        }
+        datos.append('imagen', archivo);
+    }
 
     try {
-        await solicitar('/api/biblioteca/libros', {
-            method: 'POST',
-            body: JSON.stringify(cuerpo)
-        });
+        await solicitar('/api/biblioteca/libros', { method: 'POST', body: datos });
         evento.target.reset();
         mostrar('Libro agregado al catálogo.', 'mensaje-exito');
         await cargarCatalogo();

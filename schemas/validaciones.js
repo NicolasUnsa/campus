@@ -107,7 +107,16 @@ const calificacionSchema = z.object({
     comentario: textoSeguro(0, 300).optional()
 });
 
+const restablecerSchema = z.object({
+    token: z.string().min(20).max(1000),
+    password: passwordSchema.min(8, 'La contraseña debe tener al menos 8 caracteres.'),
+    confirmarPassword: z.string()
+}).refine(d => d.password === d.confirmarPassword, {
+    message: 'Las contraseñas no coinciden.',
+    path: ['confirmarPassword']
+});
+
 module.exports = {loginSchema, registroSchema, estadoSchema, idParamSchema, textoSeguro,
     libroSchema, ejemplarSchema, libroIdSchema, publicacionSchema, 
-    solicitudSchema, respuestaSchema, reporteSchema, calificacionSchema
+    solicitudSchema, respuestaSchema, reporteSchema, calificacionSchema, restablecerSchema
 };

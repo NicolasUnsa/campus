@@ -9,6 +9,7 @@ const config = (limit, message) => rateLimit({
 });
 
 module.exports = {
-    limiteGeneral: config(300, 'Demasiadas peticiones.'),         
-    limiteLogin: config(10, 'Demasiados intentos. Espera 15 minutos.') 
+    limiteGeneral: config(300, 'Demasiadas peticiones.'),
+    limiteLogin: config(10, 'Demasiados intentos. Espera 15 minutos.'),
+    limiteSubidas: config(20, 'Demasiadas subidas. Intenta más tarde.')
 };

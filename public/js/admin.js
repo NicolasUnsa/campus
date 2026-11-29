@@ -58,6 +58,12 @@ async function eliminarUsuario(id, nombre) {
     await cargarUsuarios();
 }
 
+async function generarEnlaceClave(id) {
+    const r = await solicitar(`/api/admin/usuarios/${id}/enlace-reset`, { method: 'POST' });
+    prompt(`Copia este enlace y pásaselo al usuario (vence en ${r.expira}):`, r.enlace);
+    mostrar('Enlace generado.', 'mensaje-exito');
+}
+
 async function cargarUsuarios() {
     const usuarios = await solicitar('/api/admin/usuarios');
     tabla.replaceChildren();
@@ -87,6 +93,7 @@ async function cargarUsuarios() {
             } else {
                 acciones.append(crearBoton('Activar', 'boton-secundario', () => cambiarEstado(u.id, 'activo')));
             }
+            acciones.append(crearBoton('Enlace de clave', 'boton-secundario', () => generarEnlaceClave(u.id)));
             acciones.append(crearBoton('Eliminar', 'boton-peligro', () => eliminarUsuario(u.id, u.usuario)));
         }
         fila.append(acciones);
