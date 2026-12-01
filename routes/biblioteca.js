@@ -340,6 +340,13 @@ router.delete('/libros/:id', requiereAdmin, validar(idParamSchema, 'params'),
             }
 
             await client.query('DELETE FROM biblioteca.reservas WHERE libro_id = $1', [req.params.id]);
+
+            await client.query(
+                `DELETE FROM biblioteca.prestamos
+                 WHERE ejemplar_id IN (SELECT id FROM biblioteca.ejemplares WHERE libro_id = $1)`,
+                [req.params.id]
+            );
+
             await client.query('DELETE FROM biblioteca.ejemplares WHERE libro_id = $1', [req.params.id]);
             const r = await client.query(
                 'DELETE FROM biblioteca.libros WHERE id = $1 RETURNING imagen_url',
@@ -382,23 +389,35 @@ router.get('/libros/:id/ejemplares', requiereAdmin, validar(idParamSchema, 'para
 
 router.delete('/ejemplares/:id', requiereAdmin, validar(idParamSchema, 'params'),
     async (req, res, next) => {
+        const client = await pool.connect();
         try {
-            const r = await pool.query(
-                `DELETE FROM biblioteca.ejemplares
-                 WHERE id = $1 AND estado = 'disponible' RETURNING id`,
+            await client.query('BEGIN');
+
+            const copia = await client.query(
+                `SELECT id FROM biblioteca.ejemplares
+                 WHERE id = $1 AND estado = 'disponible' FOR UPDATE`,
                 [req.params.id]
             );
-            if (r.rowCount === 0) {
+            if (copia.rowCount === 0) {
+                await client.query('ROLLBACK');
                 return res.status(404).json({ message: 'Copia no encontrada o está prestada.' });
             }
+
+            await client.query('DELETE FROM biblioteca.prestamos WHERE ejemplar_id = $1', [req.params.id]);
+            await client.query('DELETE FROM biblioteca.ejemplares WHERE id = $1', [req.params.id]);
+
+            await client.query('COMMIT');
             res.json({ message: 'Copia eliminada.' });
         } catch (e) {
+            await client.query('ROLLBACK').catch(() => {});
             if (e.code === '23503') {
                 return res.status(409).json({
-                    message: 'No se puede eliminar: la copia tiene historial de préstamos.'
+                    message: 'No se puede eliminar: la copia tiene datos relacionados.'
                 });
             }
             next(e);
+        } finally {
+            client.release();
         }
     }
 );

@@ -175,7 +175,7 @@ function salirEdicion() {
 }
 
 async function eliminarLibro(l) {
-    if (!confirm(`¿Eliminar "${l.titulo}" junto con todas sus copias y reservas?`)) return;
+    if (!confirm(`¿Eliminar "${l.titulo}" junto con sus copias, reservas e historial de préstamos?`)) return;
     await solicitar(`/api/biblioteca/libros/${l.id}`, { method: 'DELETE' });
     if (libroEditando === l.id) salirEdicion();
     mostrar('Libro eliminado.', 'mensaje-exito');
@@ -197,7 +197,7 @@ async function cargarEjemplares() {
         const botones = [];
         if (e.estado === 'disponible') {
             botones.push(crearBoton('Eliminar', 'boton-peligro', async () => {
-                if (!confirm(`¿Eliminar la copia ${e.codigo}?`)) return;
+                if (!confirm(`¿Eliminar la copia ${e.codigo} y su historial de préstamos?`)) return;
                 await solicitar(`/api/biblioteca/ejemplares/${e.id}`, { method: 'DELETE' });
                 mostrar('Copia eliminada.', 'mensaje-exito');
                 await recargarTodo();
