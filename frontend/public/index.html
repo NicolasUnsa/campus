@@ -3,57 +3,147 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>C.A.M.P.U.S | Acceso</title>
+    <meta name="description" content="C.A.M.P.U.S conecta a la comunidad universitaria con recursos bibliotecarios y oportunidades para compartir materiales.">
+    <title>C.A.M.P.U.S | Tu campus, más conectado</title>
     <link rel="stylesheet" href="/css/estilos.css">
-    <script src="/js/auth.js" defer></script>
 </head>
-<body>
-    <header class="encabezado">
-        <div class="contenedor">
-            <h1>C.A.M.P.U.S</h1>
-            <p>Sistema de gestión académica</p>
+<body class="pagina-publica">
+    <header class="encabezado encabezado-portada">
+        <div class="contenedor portada-nav">
+            <a class="marca" href="/" aria-label="C.A.M.P.U.S, inicio">
+                <span class="marca-icono" aria-hidden="true">C</span>
+                <span class="marca-texto">
+                    <strong>C.A.M.P.U.S</strong>
+                    <small>Portal universitario</small>
+                </span>
+            </a>
+            <nav class="nav-portada" aria-label="Navegación principal">
+                <a class="nav-servicios" href="#servicios">Servicios</a>
+                <a class="nav-login" href="/login.html">Iniciar sesión</a>
+                <a class="boton boton-principal nav-registro" href="/registro.html">Crear cuenta</a>
+            </nav>
         </div>
     </header>
-    <main class="contenedor pagina-acceso">
-        <section class="tarjeta tarjeta-login">
-            <h2>Iniciar sesión</h2>
-            <p class="texto-secundario">
-                Ingresa tus credenciales para continuar.
-            </p>
-            <form id="formLogin">
-                <div class="campo">
-                    <label for="usuario">Usuario o correo</label>
-                    <input
-                        type="text"
-                        id="usuario"
-                        name="usuario"
-                        autocomplete="username"
-                        required
-                    >
+
+    <main>
+        <section class="contenedor portada-hero">
+            <div class="portada-mensaje">
+                <p class="portada-etiqueta"><span aria-hidden="true"></span> TU ESPACIO UNIVERSITARIO</p>
+                <h1>Tu campus,<br><span>más conectado.</span></h1>
+                <p class="portada-descripcion">
+                    Descubre una forma más fácil de acceder a recursos, compartir materiales y conectar con la comunidad universitaria.
+                </p>
+                <div class="portada-acciones">
+                    <a class="boton boton-principal" href="/registro.html">Crear mi cuenta <span aria-hidden="true">→</span></a>
+                    <a class="boton boton-secundario" href="/login.html">Ya tengo una cuenta</a>
                 </div>
-                <div class="campo">
-                    <label for="password">Contraseña</label>
-                    <input
-                        type="password"
-                        id="password"
-                        name="password"
-                        autocomplete="current-password"
-                        required
-                    >
+                <p class="portada-nota">Biblioteca y economía circular, en un solo lugar.</p>
+            </div>
+
+            <div class="portada-arte" role="img" aria-label="Vista ilustrada de los servicios de C.A.M.P.U.S">
+                <div class="arte-orbita arte-orbita-uno"></div>
+                <div class="arte-orbita arte-orbita-dos"></div>
+                <div class="mini-dashboard">
+                    <div class="mini-cabecera">
+                        <span class="mini-logo">C</span>
+                        <span class="mini-marca">MI CAMPUS</span>
+                        <span class="mini-avatar">U</span>
+                    </div>
+                    <div class="mini-bienvenida">
+                        <span>UN ESPACIO PARA TI</span>
+                        <strong>Aprender y compartir</strong>
+                    </div>
+                    <div class="mini-servicios">
+                        <div class="mini-servicio mini-lectura">
+                            <span class="mini-icono" aria-hidden="true">
+                                <svg viewBox="0 0 32 32" fill="none">
+                                    <path d="M5 8c4-1.5 7.7-1.1 11 1.2v16c-3.3-2.3-7-2.7-11-1.2V8Zm22 0c-4-1.5-7.7-1.1-11 1.2v16c3.3-2.3 7-2.7 11-1.2V8Z" />
+                                </svg>
+                            </span>
+                            <span>Biblioteca</span>
+                            <small>Explora y aprende</small>
+                        </div>
+                        <div class="mini-servicio mini-comunidad">
+                            <span class="mini-icono" aria-hidden="true">
+                                <svg viewBox="0 0 32 32" fill="none">
+                                    <path d="M12 6h8l-2.5-3M20 6l-2.5 3M20 6a10 10 0 0 1 8 10M20 26h-8l2.5 3M12 26l2.5-3M12 26a10 10 0 0 1-8-10" />
+                                </svg>
+                            </span>
+                            <span>Rota Recursos</span>
+                            <small>Comparte en comunidad</small>
+                        </div>
+                    </div>
+                    <div class="mini-pie">
+                        <span class="mini-punto"></span>
+                        Una comunidad que avanza
+                    </div>
                 </div>
-                <button type="submit" class="boton boton-principal">
-                    Ingresar
-                </button>
-            </form>
-            <p id="mensaje" class="mensaje" role="status" aria-live="polite"></p>
-            <p class="texto-alternativo">
-                ¿Aún no tienes cuenta?
-                <a class="enlace-acceso" href="/registro.html">Crear una cuenta</a>
-            </p>
+                <span class="arte-etiqueta"><span aria-hidden="true">✦</span> Un campus conectado</span>
+            </div>
+        </section>
+
+        <section id="servicios" class="contenedor seccion-publica">
+            <div class="publica-titulo">
+                <p class="publica-etiqueta">CONOCE CAMPUS</p>
+                <h2>Dos servicios. Una comunidad.</h2>
+                <p>Herramientas pensadas para acompañar tu experiencia universitaria.</p>
+            </div>
+            <div class="publica-servicios">
+                <article class="publica-tarjeta publica-biblioteca">
+                    <span class="publica-icono" aria-hidden="true">
+                        <svg viewBox="0 0 48 48" fill="none">
+                            <path d="M8 11.5c5.8-2.2 11.1-1.6 16 1.8v25c-4.9-3.4-10.2-4-16-1.8v-25Z" />
+                            <path d="M40 11.5c-5.8-2.2-11.1-1.6-16 1.8v25c4.9-3.4 10.2-4 16-1.8v-25Z" />
+                            <path d="M13 18c2.6-.6 5-.2 7.3 1.1M35 18c-2.6-.6-5-.2-7.3 1.1" />
+                        </svg>
+                    </span>
+                    <p class="publica-etiqueta">APRENDE A TU RITMO</p>
+                    <h3>Biblioteca</h3>
+                    <p>Encuentra recursos bibliográficos y gestiona tus préstamos de forma sencilla.</p>
+                    <a href="/login.html">Conoce este servicio <span aria-hidden="true">→</span></a>
+                </article>
+                <article class="publica-tarjeta publica-circular">
+                    <span class="publica-icono" aria-hidden="true">
+                        <svg viewBox="0 0 48 48" fill="none">
+                            <path d="M18 11h12l-3.5-4M30 11l-3.5 4M30 11a14 14 0 0 1 11 13M30 37H18l3.5 4M18 37l3.5-4M18 37A14 14 0 0 1 7 24" />
+                            <path d="m8 16 2-5 5 2M40 32l-2 5-5-2" />
+                        </svg>
+                    </span>
+                    <p class="publica-etiqueta">DALE UNA NUEVA VUELTA</p>
+                    <h3>Rota Recursos</h3>
+                    <p>Comparte, intercambia o encuentra materiales útiles entre estudiantes.</p>
+                    <a href="/login.html">Conoce este servicio <span aria-hidden="true">→</span></a>
+                </article>
+            </div>
+        </section>
+
+        <section class="contenedor pasos-publica" aria-labelledby="tituloPasos">
+            <div class="pasos-contenido">
+                <p class="publica-etiqueta">EMPIEZA EN UN MOMENTO</p>
+                <h2 id="tituloPasos">Tu comunidad está a un paso.</h2>
+            </div>
+            <ol class="pasos-lista">
+                <li><span>01</span><strong>Crea tu cuenta</strong><small>Regístrate con tus datos universitarios.</small></li>
+                <li><span>02</span><strong>Inicia sesión</strong><small>Accede de forma segura a la plataforma.</small></li>
+                <li><span>03</span><strong>Explora y participa</strong><small>Elige el servicio que necesitas.</small></li>
+            </ol>
+        </section>
+
+        <section class="contenedor portada-final">
+            <div>
+                <p class="publica-etiqueta">TU CAMPUS TE ESPERA</p>
+                <h2>Haz que cada recurso cuente.</h2>
+                <p>Regístrate para empezar a usar los servicios de C.A.M.P.U.S.</p>
+            </div>
+            <div class="portada-acciones">
+                <a class="boton boton-principal" href="/registro.html">Crear una cuenta <span aria-hidden="true">→</span></a>
+                <a class="boton boton-secundario" href="/login.html">Iniciar sesión</a>
+            </div>
         </section>
     </main>
-    <footer class="pie">
-        <p>C.A.M.P.U.S · 2026</p>
+
+    <footer class="pie pie-portada">
+        <p><strong>C.A.M.P.U.S</strong> <span aria-hidden="true">·</span> Un campus conectado, más cerca de ti.</p>
     </footer>
 </body>
 </html>

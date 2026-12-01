@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C.A.M.P.U.S | Acceso</title>
+    <link rel="stylesheet" href="/css/estilos.css">
+    <script src="/js/auth.js" defer></script>
+</head>
+<body class="pagina-interna pagina-formulario">
+    <header class="encabezado encabezado-login">
+        <div class="contenedor">
+            <a class="marca" href="/" aria-label="C.A.M.P.U.S, volver a la portada">
+                <span class="marca-icono" aria-hidden="true">C</span>
+                <span class="marca-texto">
+                    <strong>C.A.M.P.U.S</strong>
+                    <small>Portal universitario</small>
+                </span>
+            </a>
+            <a class="enlace-acceso enlace-portada" href="/">Volver a la portada</a>
+        </div>
+    </header>
+    <main class="contenedor pagina-acceso">
+        <section class="tarjeta tarjeta-login">
+            <h2>Iniciar sesión</h2>
+            <p class="texto-secundario">
+                Ingresa tus credenciales para continuar.
+            </p>
+            <form id="formLogin">
+                <div class="campo">
+                    <label for="usuario">Usuario o correo</label>
+                    <input
+                        type="text"
+                        id="usuario"
+                        name="usuario"
+                        autocomplete="username"
+                        required
+                    >
+                </div>
+                <div class="campo">
+                    <label for="password">Contraseña</label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        autocomplete="current-password"
+                        required
+                    >
+                </div>
+                <button type="submit" class="boton boton-principal">
+                    Ingresar
+                </button>
+            </form>
+            <p id="mensaje" class="mensaje" role="status" aria-live="polite"></p>
+            <p class="texto-alternativo">
+                ¿Aún no tienes cuenta?
+                <a class="enlace-acceso" href="/registro.html">Crear una cuenta</a>
+            </p>
+        </section>
+    </main>
+    <footer class="pie">
+        <p>C.A.M.P.U.S · 2026</p>
+    </footer>
+</body>
+</html>

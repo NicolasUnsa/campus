@@ -7,11 +7,17 @@
     <link rel="stylesheet" href="/css/estilos.css">
     <script src="/js/auth.js" defer></script>
 </head>
-<body>
-    <header class="encabezado">
+<body class="pagina-interna pagina-formulario">
+    <header class="encabezado encabezado-modulo">
         <div class="contenedor">
-            <h1>C.A.M.P.U.S</h1>
-            <p>Sistema de gestión académica</p>
+            <a class="marca" href="/" aria-label="C.A.M.P.U.S, volver a la portada">
+                <span class="marca-icono" aria-hidden="true">C</span>
+                <span class="marca-texto">
+                    <strong>C.A.M.P.U.S</strong>
+                    <small>Portal universitario</small>
+                </span>
+            </a>
+            <a class="enlace-acceso enlace-portada" href="/">Volver a la portada</a>
         </div>
     </header>
     <main class="contenedor pagina-acceso">
@@ -126,7 +132,7 @@
             <p id="mensaje" class="mensaje" role="status" aria-live="polite"></p>
             <p class="texto-alternativo">
                 ¿Ya tienes cuenta?
-                <a class="enlace-acceso" href="/">Iniciar sesión</a>
+                <a class="enlace-acceso" href="/login.html">Iniciar sesión</a>
             </p>
         </section>
     </main>

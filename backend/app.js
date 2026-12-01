@@ -4,7 +4,7 @@ const bcrypt = require('bcryptjs');
 const compression = require('compression');
 const cookieParser = require('cookie-parser');
 const path = require('path');
-require('dotenv').config();
+require('dotenv').config({ path: path.join(__dirname, '.env') });
 const corsConfig = require('./middleware/corsConfig');
 const { limiteGeneral, limiteLogin } = require('./middleware/limitadores');
 const logger = require('./middleware/logger');
@@ -23,6 +23,7 @@ const { leerPagina, respuestaPagina } = require('./utils/paginar');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
+const DIRECTORIO_PUBLICO = path.join(__dirname, '..', 'frontend', 'public');
 app.set('trust proxy', 1);
 
 // Opciones de la cookie que recuerda el último usuario
@@ -74,10 +75,10 @@ app.use(session({
 
 // Publicamos únicamente los recursos estáticos.
 app.use('/css', express.static(
-    path.join(__dirname, 'public', 'css')
+    path.join(DIRECTORIO_PUBLICO, 'css')
 ));
 app.use('/js', express.static(
-    path.join(__dirname, 'public', 'js')
+    path.join(DIRECTORIO_PUBLICO, 'js')
 ));
 
 app.use(express.json({ limit: '10kb' }));
@@ -88,42 +89,46 @@ app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 // --------------------------------------------------
 app.get('/', (req, res) => {
     res.sendFile(path.join(
-        __dirname, 'public', 'index.html'
+        DIRECTORIO_PUBLICO, 'index.html'
     ));
+});
+
+app.get('/login.html', (req, res) => {
+    res.sendFile(path.join(DIRECTORIO_PUBLICO, 'login.html'));
 });
 
 app.get('/registro.html', (req, res) => {
     res.sendFile(path.join(
-        __dirname, 'public', 'registro.html'
+        DIRECTORIO_PUBLICO, 'registro.html'
     ));
 });
 
 app.get('/inicio.html', requiereAutenticacion, (req, res) => {
     res.sendFile(path.join(
-        __dirname, 'public', 'inicio.html'
+        DIRECTORIO_PUBLICO, 'inicio.html'
     ));
 });
 
 app.get('/admin.html', requiereAutenticacion, requiereAdmin, (req, res) => {
     res.sendFile(path.join(
-        __dirname, 'public', 'admin.html'
+        DIRECTORIO_PUBLICO, 'admin.html'
     ));
 });
 
 app.get('/biblioteca.html', requiereAutenticacion, (req, res) => {
     res.sendFile(path.join(
-        __dirname, 'public', 'biblioteca.html'
+        DIRECTORIO_PUBLICO, 'biblioteca.html'
     ));
 });
 
 app.get('/circular.html', requiereAutenticacion, (req, res) => {
     res.sendFile(path.join(
-        __dirname, 'public', 'circular.html'
+        DIRECTORIO_PUBLICO, 'circular.html'
     ));
 });
 
 app.get('/restablecer.html', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'restablecer.html'));
+    res.sendFile(path.join(DIRECTORIO_PUBLICO, 'restablecer.html'));
 });
 
 // --------------------------------------------------

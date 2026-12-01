@@ -7,41 +7,95 @@
     <link rel="stylesheet" href="/css/estilos.css">
     <script src="/js/inicio.js" defer></script>
 </head>
-<body>
+<body class="pagina-inicio">
     <header class="encabezado">
-        <div class="contenedor">
-            <h1>C.A.M.P.U.S</h1>
-            <p>Bienvenido a la plataforma</p>
+        <div class="contenedor encabezado-inicio">
+            <a class="marca" href="/" aria-label="C.A.M.P.U.S, ir al acceso">
+                <span class="marca-icono" aria-hidden="true">C</span>
+                <span class="marca-texto">
+                    <strong>C.A.M.P.U.S</strong>
+                    <small>Portal universitario</small>
+                </span>
+            </a>
+            <span class="estado-portal">
+                <span class="estado-punto" aria-hidden="true"></span>
+                Tu espacio universitario
+            </span>
         </div>
     </header>
-    <main class="contenedor">
-        <section class="tarjeta">
-            <div class="barra-superior">
+    <main class="contenedor panel-inicio">
+        <section class="bienvenida">
+            <div class="bienvenida-contenido">
+                <p class="sobrelinea">TODO TU CAMPUS, EN UN SOLO LUGAR</p>
                 <h2 id="saludo">Hola</h2>
+                <p class="bienvenida-descripcion">
+                    Encuentra tus herramientas para aprender, compartir y aprovechar mejor la vida universitaria.
+                </p>
+            </div>
+            <div class="bienvenida-acciones">
+                <span class="bienvenida-etiqueta">
+                    <span aria-hidden="true">✦</span> Un buen día para avanzar
+                </span>
                 <button id="btnCerrarSesion" class="boton boton-secundario">Cerrar sesión</button>
             </div>
-            <p id="mensaje" class="mensaje" role="status" aria-live="polite"></p>
-                        <p class="texto-secundario">Elige un servicio para continuar.</p>
+        </section>
+
+        <p id="mensaje" class="mensaje mensaje-inicio" role="status" aria-live="polite"></p>
+
+        <section class="seccion-servicios" aria-labelledby="tituloServicios">
+            <div class="encabezado-seccion">
+                <div>
+                    <p class="sobrelinea sobrelinea-oscura">HECHO PARA TU DÍA A DÍA</p>
+                    <h2 id="tituloServicios">¿A dónde vamos hoy?</h2>
+                </div>
+                <p class="texto-seccion">Elige un servicio para continuar.</p>
+            </div>
+
             <div class="accesos">
-                <a class="boton" href="/biblioteca.html">Biblioteca</a>
-                <a class="boton" href="/circular.html">Rota Recursos</a>
+                <a class="tarjeta-servicio servicio-biblioteca" href="/biblioteca.html">
+                    <span class="icono-servicio" aria-hidden="true">
+                        <svg viewBox="0 0 48 48" fill="none">
+                            <path d="M8 11.5c5.8-2.2 11.1-1.6 16 1.8v25c-4.9-3.4-10.2-4-16-1.8v-25Z" />
+                            <path d="M40 11.5c-5.8-2.2-11.1-1.6-16 1.8v25c4.9-3.4 10.2-4 16-1.8v-25Z" />
+                            <path d="M13 18c2.6-.6 5-.2 7.3 1.1M13 24c2.6-.6 5-.2 7.3 1.1M35 18c-2.6-.6-5-.2-7.3 1.1M35 24c-2.6-.6-5-.2-7.3 1.1" />
+                        </svg>
+                    </span>
+                    <span class="etiqueta-servicio">CONOCIMIENTO</span>
+                    <h3>Biblioteca</h3>
+                    <p>Explora recursos, encuentra lecturas y gestiona tus préstamos desde un mismo lugar.</p>
+                    <span class="enlace-servicio">Ir a Biblioteca <span aria-hidden="true">→</span></span>
+                </a>
+
+                <a class="tarjeta-servicio servicio-circular" href="/circular.html">
+                    <span class="icono-servicio" aria-hidden="true">
+                        <svg viewBox="0 0 48 48" fill="none">
+                            <path d="M18 11h12l-3.5-4M30 11l-3.5 4M30 11a14 14 0 0 1 11 13M30 37H18l3.5 4M18 37l3.5-4M18 37A14 14 0 0 1 7 24" />
+                            <path d="m8 16 2-5 5 2M40 32l-2 5-5-2" />
+                        </svg>
+                    </span>
+                    <span class="etiqueta-servicio">COMUNIDAD</span>
+                    <h3>Rota Recursos</h3>
+                    <p>Comparte, intercambia o encuentra materiales útiles con otros estudiantes.</p>
+                    <span class="enlace-servicio">Ir a Rota Recursos <span aria-hidden="true">→</span></span>
+                </a>
             </div>
         </section>
 
         <!-- Solo se muestra si el usuario es admin -->
-        <section id="panelAdmin" class="tarjeta" style="display: none;">
-            <h2>Administración</h2>
-            <p class="texto-secundario">
-                Activa, suspende o elimina cuentas de otros usuarios.
-            </p>
-            <a class="boton boton-principal" href="/admin.html"
-               style="text-decoration: none; display: inline-block;">
-                Gestionar cuentas
-            </a>
+        <section id="panelAdmin" class="panel-administracion" style="display: none;">
+            <span class="admin-icono" aria-hidden="true">⚙</span>
+            <div>
+                <p class="sobrelinea sobrelinea-oscura">HERRAMIENTAS DE GESTIÓN</p>
+                <h2>Administración</h2>
+                <p class="texto-secundario">
+                    Activa, suspende o elimina cuentas de otros usuarios.
+                </p>
+            </div>
+            <a class="boton boton-principal" href="/admin.html">Gestionar cuentas <span aria-hidden="true">→</span></a>
         </section>
     </main>
     <footer class="pie">
-        <p>C.A.M.P.U.S · 2026</p>
+        <p><strong>C.A.M.P.U.S</strong> <span aria-hidden="true">·</span> Un campus conectado, más cerca de ti.</p>
     </footer>
 </body>
 </html>

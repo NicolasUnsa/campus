@@ -8,16 +8,22 @@
     <script src="/js/comun.js" defer></script>
     <script src="/js/restablecer.js" defer></script>
 </head>
-<body>
-    <header class="encabezado">
+<body class="pagina-interna pagina-formulario">
+    <header class="encabezado encabezado-modulo">
         <div class="contenedor">
-            <h1>C.A.M.P.U.S</h1>
-            <p>Sistema de gestión académica</p>
+            <a class="marca" href="/" aria-label="C.A.M.P.U.S, volver a la portada">
+                <span class="marca-icono" aria-hidden="true">C</span>
+                <span class="marca-texto">
+                    <strong>C.A.M.P.U.S</strong>
+                    <small>Portal universitario</small>
+                </span>
+            </a>
+            <a class="enlace-acceso enlace-portada" href="/login.html">Volver a iniciar sesión</a>
         </div>
     </header>
 
-    <main class="contenedor">
-        <section class="tarjeta">
+    <main class="contenedor pagina-acceso">
+        <section class="tarjeta tarjeta-login">
             <h2>Restablecer contraseña</h2>
             <form id="formRestablecer">
                 <div class="campo">
