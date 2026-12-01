@@ -92,19 +92,38 @@ router.patch('/publicaciones/:id/entregar', validar(idParamSchema, 'params'),
 
 router.delete('/publicaciones/:id', validar(idParamSchema, 'params'),
     async (req, res, next) => {
+        const client = await pool.connect();
         try {
-            const r = await pool.query(
-                `DELETE FROM circular.publicaciones
-                 WHERE id = $1 AND (usuario_id = $2 OR $3::text = 'admin')
-                 RETURNING id, imagen_url`,
+            await client.query('BEGIN');
+
+            const pub = await client.query(
+                `SELECT id, imagen_url FROM circular.publicaciones
+                 WHERE id = $1 AND (usuario_id = $2 OR $3::text = 'admin')`,
                 [req.params.id, req.cuenta.id, req.cuenta.rol]
             );
-            if (r.rowCount === 0) {
+            if (pub.rowCount === 0) {
+                await client.query('ROLLBACK');
                 return res.status(404).json({ message: 'Publicación no encontrada.' });
             }
-            await borrarImagen(r.rows[0].imagen_url);
+
+            await client.query(
+                `DELETE FROM circular.calificaciones
+                 WHERE solicitud_id IN (SELECT id FROM circular.solicitudes WHERE publicacion_id = $1)`,
+                [req.params.id]
+            );
+            await client.query('DELETE FROM circular.solicitudes WHERE publicacion_id = $1', [req.params.id]);
+            await client.query('DELETE FROM circular.reportes WHERE publicacion_id = $1', [req.params.id]);
+            await client.query('DELETE FROM circular.publicaciones WHERE id = $1', [req.params.id]);
+
+            await client.query('COMMIT');
+            await borrarImagen(pub.rows[0].imagen_url);
             res.json({ message: 'Publicación eliminada.' });
-        } catch (e) { next(e); }
+        } catch (e) {
+            await client.query('ROLLBACK').catch(() => {});
+            next(e);
+        } finally {
+            client.release();
+        }
     }
 );
 

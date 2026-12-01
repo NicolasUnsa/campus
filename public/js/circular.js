@@ -60,6 +60,15 @@ function crearTarjeta(p) {
         );
     }
 
+    if (esAdmin && p.usuario_id !== miId) {
+        acciones.append(crearBoton('Eliminar', 'boton-peligro', async () => {
+            if (!confirm(`¿Eliminar la publicación "${p.titulo}"?`)) return;
+            await solicitar(`/api/circular/publicaciones/${p.id}`, { method: 'DELETE' });
+            mostrar('Publicación eliminada.', 'mensaje-exito');
+            await recargarTodo();
+        }));
+    }
+
     tarjeta.append(acciones);
 
     if (p.imagen_url) {

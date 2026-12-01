@@ -13,7 +13,23 @@ const router = express.Router();
 router.use(requiereAutenticacion);   
 
 const MAX_PRESTAMOS = 3;   
-const DIAS_PRESTAMO = 7;  
+const DIAS_PRESTAMO = 7;
+
+const DISPONIBLES_PARA_MI = `
+    GREATEST(0,
+        (SELECT COUNT(*) FROM biblioteca.ejemplares e
+          WHERE e.libro_id = l.id AND e.estado = 'disponible')
+        -
+        (SELECT COUNT(*) FROM biblioteca.reservas r
+          WHERE r.libro_id = l.id AND r.estado = 'pendiente'
+            AND r.usuario_id <> $1
+            AND r.id < COALESCE(
+                (SELECT m.id FROM biblioteca.reservas m
+                  WHERE m.libro_id = l.id AND m.usuario_id = $1
+                    AND m.estado = 'pendiente'
+                  LIMIT 1),
+                2147483647))
+    )::int`;
 
 const ESTADO_CALCULADO = `
     CASE WHEN p.estado = 'activo' AND p.fecha_vencimiento < now()
@@ -23,11 +39,10 @@ router.get('/libros', async (req, res, next) => {
     try {
         const r = await pool.query(
             `SELECT l.id, l.titulo, l.autor, l.isbn, l.categoria, l.imagen_url,
-                    COUNT(e.id) FILTER (WHERE e.estado = 'disponible')::int AS disponibles
+                    ${DISPONIBLES_PARA_MI} AS disponibles
              FROM biblioteca.libros l
-             LEFT JOIN biblioteca.ejemplares e ON e.libro_id = l.id
-             GROUP BY l.id
-             ORDER BY l.titulo`
+             ORDER BY l.titulo`,
+            [req.cuenta.id]
         );
         res.json(r.rows);
     } catch (e) { next(e); }
@@ -95,6 +110,18 @@ router.post('/prestamos', validar(libroIdSchema), async (req, res, next) => {
         if (repetido.rows.length > 0) {
             await client.query('ROLLBACK');
             return res.status(409).json({ message: 'Ya tienes prestado este libro.' });
+        }
+
+        const permitido = await client.query(
+            `SELECT ${DISPONIBLES_PARA_MI} AS n
+             FROM biblioteca.libros l WHERE l.id = $2`,
+            [req.cuenta.id, libro_id]
+        );
+        if (permitido.rows.length === 0 || permitido.rows[0].n === 0) {
+            await client.query('ROLLBACK');
+            return res.status(409).json({
+                message: 'No hay copias disponibles para ti (agotadas o reservadas por otros). Puedes reservarlo.'
+            });
         }
 
         const copia = await client.query(
@@ -195,13 +222,11 @@ router.post('/reservas', validar(libroIdSchema), async (req, res, next) => {
         const { libro_id } = req.body;
 
         const libro = await pool.query(
-            `SELECT COUNT(e.id) FILTER (WHERE e.estado = 'disponible')::int AS disponibles
-             FROM biblioteca.libros l
-             LEFT JOIN biblioteca.ejemplares e ON e.libro_id = l.id
-             WHERE l.id = $1
-             GROUP BY l.id`,
-            [libro_id]
+            `SELECT ${DISPONIBLES_PARA_MI} AS disponibles
+             FROM biblioteca.libros l WHERE l.id = $2`,
+            [req.cuenta.id, libro_id]
         );
+
         if (libro.rows.length === 0) {
             return res.status(404).json({ message: 'Libro no encontrado.' });
         }
@@ -257,6 +282,124 @@ router.patch('/reservas/:id/cancelar', validar(idParamSchema, 'params'),
             }
             res.json({ message: 'Reserva cancelada.' });
         } catch (e) { next(e); }
+    }
+);
+
+router.patch('/libros/:id', requiereAdmin, limiteSubidas, subirImagenPublicacion,
+    validar(idParamSchema, 'params'), validar(libroSchema),
+    async (req, res, next) => {
+        let imagenNueva = null;
+        try {
+            const { titulo, autor, isbn, categoria } = req.body;
+
+            const actual = await pool.query(
+                'SELECT imagen_url FROM biblioteca.libros WHERE id = $1',
+                [req.params.id]
+            );
+            if (actual.rows.length === 0) {
+                return res.status(404).json({ message: 'Libro no encontrado.' });
+            }
+
+            if (req.file) {
+                imagenNueva = await subirImagen(req.file.buffer, req.file.mimetype, 'libros');
+            }
+
+            const r = await pool.query(
+                `UPDATE biblioteca.libros
+                 SET titulo = $1, autor = $2, isbn = $3, categoria = $4,
+                     imagen_url = COALESCE($5, imagen_url)
+                 WHERE id = $6 RETURNING *`,
+                [titulo, autor, isbn || null, categoria || null, imagenNueva, req.params.id]
+            );
+            if (imagenNueva) await borrarImagen(actual.rows[0].imagen_url);
+            res.json(r.rows[0]);
+        } catch (e) {
+            if (imagenNueva) await borrarImagen(imagenNueva);
+            next(e);
+        }
+    }
+);
+
+router.delete('/libros/:id', requiereAdmin, validar(idParamSchema, 'params'),
+    async (req, res, next) => {
+        const client = await pool.connect();
+        try {
+            await client.query('BEGIN');
+
+            const activos = await client.query(
+                `SELECT 1 FROM biblioteca.prestamos p
+                 JOIN biblioteca.ejemplares e ON e.id = p.ejemplar_id
+                 WHERE e.libro_id = $1 AND p.estado = 'activo' LIMIT 1`,
+                [req.params.id]
+            );
+            if (activos.rows.length > 0) {
+                await client.query('ROLLBACK');
+                return res.status(409).json({
+                    message: 'No se puede eliminar: tiene préstamos sin devolver.'
+                });
+            }
+
+            await client.query('DELETE FROM biblioteca.reservas WHERE libro_id = $1', [req.params.id]);
+            await client.query('DELETE FROM biblioteca.ejemplares WHERE libro_id = $1', [req.params.id]);
+            const r = await client.query(
+                'DELETE FROM biblioteca.libros WHERE id = $1 RETURNING imagen_url',
+                [req.params.id]
+            );
+            if (r.rowCount === 0) {
+                await client.query('ROLLBACK');
+                return res.status(404).json({ message: 'Libro no encontrado.' });
+            }
+
+            await client.query('COMMIT');
+            await borrarImagen(r.rows[0].imagen_url);
+            res.json({ message: 'Libro eliminado.' });
+        } catch (e) {
+            await client.query('ROLLBACK').catch(() => {});
+            if (e.code === '23503') {
+                return res.status(409).json({
+                    message: 'No se puede eliminar: el libro tiene historial de préstamos.'
+                });
+            }
+            next(e);
+        } finally {
+            client.release();
+        }
+    }
+);
+
+router.get('/libros/:id/ejemplares', requiereAdmin, validar(idParamSchema, 'params'),
+    async (req, res, next) => {
+        try {
+            const r = await pool.query(
+                `SELECT id, codigo, estado FROM biblioteca.ejemplares
+                 WHERE libro_id = $1 ORDER BY codigo`,
+                [req.params.id]
+            );
+            res.json(r.rows);
+        } catch (e) { next(e); }
+    }
+);
+
+router.delete('/ejemplares/:id', requiereAdmin, validar(idParamSchema, 'params'),
+    async (req, res, next) => {
+        try {
+            const r = await pool.query(
+                `DELETE FROM biblioteca.ejemplares
+                 WHERE id = $1 AND estado = 'disponible' RETURNING id`,
+                [req.params.id]
+            );
+            if (r.rowCount === 0) {
+                return res.status(404).json({ message: 'Copia no encontrada o está prestada.' });
+            }
+            res.json({ message: 'Copia eliminada.' });
+        } catch (e) {
+            if (e.code === '23503') {
+                return res.status(409).json({
+                    message: 'No se puede eliminar: la copia tiene historial de préstamos.'
+                });
+            }
+            next(e);
+        }
     }
 );
 

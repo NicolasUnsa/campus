@@ -25,7 +25,15 @@ function pintarCatalogo() {
             ? crearBoton('Pedir prestado', '', () => pedirPrestamo(l.id))
             : crearBoton('Reservar', 'boton-secundario', () => reservar(l.id));
 
-        const tr = fila([l.titulo, l.autor, l.categoria || '-', l.disponibles], [boton]);
+        const botones = [boton];
+        if (esAdmin) {
+            botones.push(
+                crearBoton('Editar', 'boton-secundario', async () => editarLibro(l)),
+                crearBoton('Eliminar', 'boton-peligro', () => eliminarLibro(l))
+            );
+        }
+
+        const tr = fila([l.titulo, l.autor, l.categoria || '-', l.disponibles], botones);
 
         const celdaPortada = document.createElement('td');
         if (l.imagen_url) {
@@ -48,6 +56,7 @@ async function cargarCatalogo() {
     catalogo = await solicitar('/api/biblioteca/libros');
     pintarCatalogo();
 
+    const seleccionado = selectLibros.value;
     selectLibros.replaceChildren();
     catalogo.forEach(l => {
         const opcion = document.createElement('option');
@@ -55,6 +64,11 @@ async function cargarCatalogo() {
         opcion.textContent = l.titulo;
         selectLibros.append(opcion);
     });
+    if ([...selectLibros.options].some(o => o.value === seleccionado)) {
+        selectLibros.value = seleccionado;
+    }
+
+    if (esAdmin) await cargarEjemplares();
 }
 
 async function pedirPrestamo(libroId) {
@@ -131,7 +145,73 @@ async function cargarPrestamosAdmin() {
     });
 }
 
-document.getElementById('formLibro').addEventListener('submit', async (evento) => {
+const formLibro = document.getElementById('formLibro');
+const btnGuardarLibro = formLibro.querySelector('button[type="submit"]');
+const cuerpoEjemplares = document.getElementById('tablaEjemplares');
+let libroEditando = null;
+
+const btnCancelarEdicion = crearBoton('Cancelar edición', 'boton-secundario', async () => salirEdicion());
+btnCancelarEdicion.hidden = true;
+btnGuardarLibro.after(btnCancelarEdicion);
+
+function editarLibro(l) {
+    libroEditando = l.id;
+    document.getElementById('libroTitulo').value = l.titulo;
+    document.getElementById('libroAutor').value = l.autor;
+    document.getElementById('libroIsbn').value = l.isbn || '';
+    document.getElementById('libroCategoria').value = l.categoria || '';
+    document.getElementById('libroImagen').value = '';
+    btnGuardarLibro.textContent = 'Guardar cambios';
+    btnCancelarEdicion.hidden = false;
+    formLibro.scrollIntoView({ behavior: 'smooth' });
+    mostrar('Editando libro. Si no eliges una portada nueva, se conserva la actual.');
+}
+
+function salirEdicion() {
+    libroEditando = null;
+    formLibro.reset();
+    btnGuardarLibro.textContent = 'Agregar libro';
+    btnCancelarEdicion.hidden = true;
+}
+
+async function eliminarLibro(l) {
+    if (!confirm(`¿Eliminar "${l.titulo}" junto con todas sus copias y reservas?`)) return;
+    await solicitar(`/api/biblioteca/libros/${l.id}`, { method: 'DELETE' });
+    if (libroEditando === l.id) salirEdicion();
+    mostrar('Libro eliminado.', 'mensaje-exito');
+    await recargarTodo();
+}
+
+async function cargarEjemplares() {
+    cuerpoEjemplares.replaceChildren();
+    if (!selectLibros.value) {
+        cuerpoEjemplares.append(filaVacia(3, 'No hay libros en el catálogo.'));
+        return;
+    }
+    const lista = await solicitar(`/api/biblioteca/libros/${selectLibros.value}/ejemplares`);
+    if (lista.length === 0) {
+        cuerpoEjemplares.append(filaVacia(3, 'Este libro aún no tiene copias.'));
+        return;
+    }
+    lista.forEach(e => {
+        const botones = [];
+        if (e.estado === 'disponible') {
+            botones.push(crearBoton('Eliminar', 'boton-peligro', async () => {
+                if (!confirm(`¿Eliminar la copia ${e.codigo}?`)) return;
+                await solicitar(`/api/biblioteca/ejemplares/${e.id}`, { method: 'DELETE' });
+                mostrar('Copia eliminada.', 'mensaje-exito');
+                await recargarTodo();
+            }));
+        }
+        cuerpoEjemplares.append(fila([e.codigo, e.estado], botones));
+    });
+}
+
+selectLibros.addEventListener('change', () => {
+    cargarEjemplares().catch(error => mostrar(error.message, 'mensaje-error'));
+});
+
+formLibro.addEventListener('submit', async (evento) => {
     evento.preventDefault();
 
     const datos = new FormData();
@@ -153,9 +233,14 @@ document.getElementById('formLibro').addEventListener('submit', async (evento) =
     }
 
     try {
-        await solicitar('/api/biblioteca/libros', { method: 'POST', body: datos });
-        evento.target.reset();
-        mostrar('Libro agregado al catálogo.', 'mensaje-exito');
+        if (libroEditando) {
+            await solicitar(`/api/biblioteca/libros/${libroEditando}`, { method: 'PATCH', body: datos });
+            mostrar('Libro actualizado.', 'mensaje-exito');
+        } else {
+            await solicitar('/api/biblioteca/libros', { method: 'POST', body: datos });
+            mostrar('Libro agregado al catálogo.', 'mensaje-exito');
+        }
+        salirEdicion();
         await cargarCatalogo();
     } catch (error) {
         mostrar(error.message, 'mensaje-error');
