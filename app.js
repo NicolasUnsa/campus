@@ -19,6 +19,7 @@ const {
     restablecerSchema
 } = require('./schemas/validaciones');
 const { firmar, verificar, huella } = require('./utils/tokens');
+const { leerPagina, respuestaPagina } = require('./utils/paginar');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -258,15 +259,20 @@ app.post('/logout', (req, res, next) => {
 // --------------------------------------------------
 app.get('/api/admin/usuarios', requiereAutenticacion, requiereAdmin, async (req, res, next) => {
     try {
-        const resultado = await pool.query(
-            `SELECT id, usuario, correo, rol, estado, fecha_creacion
-             FROM usuarios
-             ORDER BY id`
+        const { pagina, limite, offset } = leerPagina(req.query, 50, 10);
+        const buscado = (req.query.q || '').trim().slice(0, 60).replace(/[\\%_]/g, '\\$&');
+        const filtro = `($3 = '' OR cui LIKE $1
+            OR (COALESCE(nombres,'') || ' ' || COALESCE(apellidos,'')) ILIKE $2
+            OR usuario ILIKE $2)`;
+        const args = [`${buscado}%`, `%${buscado}%`, buscado];
+        const total = await pool.query(`SELECT COUNT(*) FROM usuarios WHERE ${filtro}`, args);
+        const r = await pool.query(
+            `SELECT id, usuario, nombres, apellidos, cui, correo, rol, estado, fecha_creacion
+             FROM usuarios WHERE ${filtro} ORDER BY id LIMIT $4 OFFSET $5`,
+            [...args, limite, offset]
         );
-        res.json(resultado.rows);
-    } catch (error) {
-        next(error);
-    }
+        res.json(respuestaPagina(r.rows, Number(total.rows[0].count), pagina, limite));
+    } catch (error) { next(error); }
 });
 
 app.patch(

@@ -1,6 +1,9 @@
 const tabla = document.getElementById('tablaUsuarios');
 const mensajeAdmin = document.getElementById('mensaje');
 let miId = null;
+let paginaUsr = 1, temporizador;
+const buscadorUsr = document.getElementById('buscarUsuario');
+const actualizarPaginadorUsr = crearPaginador(document.getElementById('paginadorUsr'), cargarUsuarios);
 
 function mostrar(texto, tipo = '') {
     mensajeAdmin.textContent = texto;
@@ -64,15 +67,30 @@ async function generarEnlaceClave(id) {
     mostrar('Enlace generado.', 'mensaje-exito');
 }
 
-async function cargarUsuarios() {
-    const usuarios = await solicitar('/api/admin/usuarios');
+async function cargarUsuarios(pagina = paginaUsr) {
+    const params = new URLSearchParams({ pagina, limite: 10, q: buscadorUsr.value.trim() });
+    const r = await solicitar(`/api/admin/usuarios?${params}`);
+    if (r.datos.length === 0 && r.pagina > 1) return cargarUsuarios(r.paginas);
+    paginaUsr = r.pagina;
+    actualizarPaginadorUsr(r.pagina, r.paginas);
     tabla.replaceChildren();
 
-    usuarios.forEach(u => {
-        const fila = document.createElement('tr');
+    if (r.datos.length === 0) {
+        const vacia = document.createElement('tr');
+        const celda = document.createElement('td');
+        celda.colSpan = 9;
+        celda.textContent = 'No se encontraron usuarios.';
+        vacia.append(celda);
+        tabla.append(vacia);
+        return;
+    }
 
+    r.datos.forEach(u => {
+        const fila = document.createElement('tr');
         [
             u.id,
+            u.cui || '-',
+            `${u.nombres ?? ''} ${u.apellidos ?? ''}`.trim() || '-',
             u.usuario,
             u.correo,
             u.rol,
@@ -100,6 +118,11 @@ async function cargarUsuarios() {
         tabla.append(fila);
     });
 }
+
+buscadorUsr.addEventListener('input', () => {
+    clearTimeout(temporizador);
+    temporizador = setTimeout(() => cargarUsuarios(1), 300);
+});
 
 document.getElementById('btnCerrarSesion').addEventListener('click', async () => {
     await fetch('/logout', { method: 'POST', credentials: 'same-origin' });

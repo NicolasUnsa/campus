@@ -1,4 +1,5 @@
 let catalogo = [];
+let paginaCat = 1, temporizadorBusqueda;
 let esAdmin = false;
 
 const cuerpoCatalogo = document.getElementById('tablaCatalogo');
@@ -7,12 +8,10 @@ const cuerpoReservas = document.getElementById('tablaReservas');
 const cuerpoPrestamosAdmin = document.getElementById('tablaPrestamosAdmin');
 const buscadorLibros = document.getElementById('buscarLibro');
 const selectLibros = document.getElementById('ejemplarLibro');
+const actualizarPaginadorCat = crearPaginador(document.getElementById('paginadorCat'), cargarCatalogo);
 
 function pintarCatalogo() {
-    const texto = buscadorLibros.value.trim().toLowerCase();
-    const lista = catalogo.filter(l =>
-        `${l.titulo} ${l.autor} ${l.categoria ?? ''}`.toLowerCase().includes(texto)
-    );
+    const lista = catalogo;
 
     cuerpoCatalogo.replaceChildren();
     if (lista.length === 0) {
@@ -52,23 +51,28 @@ function pintarCatalogo() {
     });
 }
 
-async function cargarCatalogo() {
-    catalogo = await solicitar('/api/biblioteca/libros');
+async function cargarCatalogo(pagina = paginaCat) {
+    const params = new URLSearchParams({ pagina, limite: 10, q: buscadorLibros.value.trim() });
+    const r = await solicitar(`/api/biblioteca/libros?${params}`);
+    if (r.datos.length === 0 && r.pagina > 1) return cargarCatalogo(r.paginas);
+    catalogo = r.datos;
+    paginaCat = r.pagina;
     pintarCatalogo();
+    actualizarPaginadorCat(r.pagina, r.paginas);
 
-    const seleccionado = selectLibros.value;
-    selectLibros.replaceChildren();
-    catalogo.forEach(l => {
-        const opcion = document.createElement('option');
-        opcion.value = l.id;
-        opcion.textContent = l.titulo;
-        selectLibros.append(opcion);
-    });
-    if ([...selectLibros.options].some(o => o.value === seleccionado)) {
-        selectLibros.value = seleccionado;
+    if (esAdmin) {
+        const todos = await solicitar('/api/biblioteca/libros/lista');
+        const seleccionado = selectLibros.value;
+        selectLibros.replaceChildren();
+        todos.forEach(l => {
+            const opcion = document.createElement('option');
+            opcion.value = l.id;
+            opcion.textContent = l.titulo;
+            selectLibros.append(opcion);
+        });
+        if ([...selectLibros.options].some(o => o.value === seleccionado)) selectLibros.value = seleccionado;
+        await cargarEjemplares();
     }
-
-    if (esAdmin) await cargarEjemplares();
 }
 
 async function pedirPrestamo(libroId) {
@@ -265,7 +269,10 @@ document.getElementById('formEjemplar').addEventListener('submit', async (evento
     }
 });
 
-buscadorLibros.addEventListener('input', pintarCatalogo);
+buscadorLibros.addEventListener('input', () => {
+    clearTimeout(temporizadorBusqueda);
+    temporizadorBusqueda = setTimeout(() => cargarCatalogo(1), 300);
+});
 
 async function recargarTodo() {
     await Promise.all([cargarCatalogo(), cargarMisPrestamos(), cargarMisReservas()]);

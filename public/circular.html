@@ -6,6 +6,7 @@
     <title>Rota Recursos | C.A.M.P.U.S</title>
     <link rel="stylesheet" href="/css/estilos.css">
     <script src="/js/comun.js" defer></script>
+    <script src="/js/paginacion.js" defer></script>
     <script src="/js/circular.js" defer></script>
 </head>
 <body>
@@ -44,6 +45,7 @@
             <div id="listaPublicaciones" class="rejilla">
                 <p class="texto-secundario">Cargando materiales...</p>
             </div>
+            <div id="paginadorPub"></div>
         </section>
 
         <section class="tarjeta">
@@ -89,7 +91,8 @@
                         <textarea id="pubDescripcion" maxlength="1000"></textarea>
                     </div>
                 </div>
-                <button type="submit" class="boton">Publicar</button>
+                <button type="submit" id="btnPublicar" class="boton">Publicar</button>
+                <button type="button" id="btnCancelarPub" class="boton boton-secundario" hidden>Cancelar edición</button>
             </form>
         </section>
 
@@ -153,6 +156,19 @@
                     </tbody>
                 </table>
             </div>
+        </section>
+
+        <section id="panelChat" class="tarjeta" hidden>
+            <div class="barra-superior">
+                <h2 id="chatTitulo">Chat</h2>
+                <button type="button" id="btnCerrarChat" class="boton boton-secundario">Cerrar</button>
+            </div>
+            <p class="texto-secundario">Los mensajes se borran cuando ambos confirmen la entrega.</p>
+            <div id="chatMensajes" class="chat-mensajes"></div>
+            <form id="formChat" class="chat-form">
+                <input type="text" id="chatTexto" maxlength="500" required autocomplete="off" placeholder="Escribe un mensaje...">
+                <button type="submit" class="boton">Enviar</button>
+            </form>
         </section>
 
         <section id="panelAdmin" class="tarjeta" hidden>

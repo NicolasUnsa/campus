@@ -13,12 +13,19 @@
   --radio: 10px;
   --sombra: 0 4px 12px rgba(0, 0, 0, 0.12);
   --transicion: all 0.15s ease;
+
+  --ancho-max: 1440px;
+  --margen: clamp(0.75rem, 3vw, 2.5rem);
 }
 
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -29,26 +36,36 @@ body {
   display: flex;
   flex-direction: column;
   line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+img, video, svg, canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
 }
 
 .encabezado {
   background: var(--tarjeta);
   color: var(--texto);
-  padding: 1.25rem 2rem;
+  padding: 1.1rem var(--margen);
   border-bottom: 2px solid var(--borde);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
 }
 
 .encabezado .contenedor {
+  max-width: var(--ancho-max);
   margin: 0 auto;
   padding: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  flex-wrap: wrap;
 }
 
 .encabezado h1 {
-  font-size: 1.3rem;
+  font-size: clamp(1.15rem, 2.2vw, 1.5rem);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -60,22 +77,24 @@ body {
 
 .contenedor {
   width: 100%;
-  max-width: 1100px;
+  max-width: var(--ancho-max);
   margin: 0 auto;
-  padding: 2rem 1.25rem;
+  padding: clamp(1rem, 2.5vw, 2rem) var(--margen);
 }
 
 main.contenedor {
   flex: 1;
+  min-width: 0;
 }
 
 .tarjeta {
   background: var(--tarjeta);
   border: 2px solid var(--borde);
   border-radius: var(--radio);
-  padding: 2rem;
+  padding: clamp(1.25rem, 2.5vw, 2rem);
   margin-bottom: 1.5rem;
   box-shadow: var(--sombra);
+  min-width: 0;
 }
 
 .tarjeta h2 {
@@ -92,8 +111,8 @@ main.contenedor {
 
 .tarjeta-login {
   width: 100%;
-  max-width: 420px;
-  padding: 2.5rem;
+  max-width: 560px;
+  padding: clamp(1.5rem, 3vw, 2.5rem);
 }
 
 .texto-secundario {
@@ -122,6 +141,7 @@ main.contenedor {
 
 .campo {
   margin-bottom: 1.2rem;
+  min-width: 0;
 }
 
 label {
@@ -132,8 +152,13 @@ label {
   font-weight: 700;
 }
 
-input:not([type="hidden"]) {
+input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  display: block;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   padding: 0.8rem 1rem;
   border: 2px solid var(--borde);
   border-radius: 8px;
@@ -144,16 +169,67 @@ input:not([type="hidden"]) {
   transition: var(--transicion);
 }
 
-input:focus {
+input[type="checkbox"],
+input[type="radio"] {
+  width: auto;
+  accent-color: var(--rojo);
+}
+
+input[type="file"] {
+  padding: 0.55rem 0.75rem;
+  cursor: pointer;
+}
+
+input[type="file"]::file-selector-button {
+  margin-right: 0.75rem;
+  padding: 0.4rem 0.9rem;
+  border: 2px solid var(--borde);
+  border-radius: 6px;
+  background: #f0f0f0;
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transicion);
+}
+
+input[type="file"]::file-selector-button:hover {
+  background: #e4e4e4;
+  border-color: #999999;
+}
+
+select {
+  text-overflow: ellipsis;
+}
+
+textarea {
+  resize: vertical;
+  min-height: 90px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
   outline: none;
   border-color: var(--rojo);
   box-shadow: 0 0 0 3px var(--rojo-suave);
 }
 
-#formLogin .boton,
-#formRegistro .boton {
-  width: 100%;
-  margin-top: 0.5rem;
+.rejilla-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 0 1.25rem;
+}
+
+.rejilla-form .campo-ancho {
+  grid-column: 1 / -1;
+}
+
+.subtitulo {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin: 1.75rem 0 0.75rem;
 }
 
 .boton {
@@ -161,6 +237,7 @@ input:focus {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  max-width: 100%;
   padding: 0.65rem 1.25rem;
   border: 2px solid transparent;
   border-radius: 8px;
@@ -169,6 +246,9 @@ input:focus {
   font: inherit;
   font-size: 0.9rem;
   font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
   cursor: pointer;
   text-decoration: none;
   transition: var(--transicion);
@@ -217,11 +297,23 @@ input:focus {
   border-color: var(--rojo);
 }
 
+#formLogin .boton,
+#formRegistro .boton {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+form > .boton {
+  margin-top: 0.25rem;
+  margin-right: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
 .barra-superior {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  justify-content: flex-end;
+  gap: 0.75rem 1rem;
   flex-wrap: wrap;
   margin-bottom: 1.5rem;
 }
@@ -229,28 +321,43 @@ input:focus {
 .barra-superior h2 {
   margin-bottom: 0;
   margin-right: auto;
+  min-width: 0;
+}
+
+.accesos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 1rem;
+}
+
+.accesos .boton {
+  padding: 1.1rem 1.25rem;
+  font-size: 1rem;
 }
 
 .tabla-contenedor {
   width: 100%;
+  max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border: 2px solid var(--borde);
   border-radius: 8px;
 }
 
 table {
   width: 100%;
-  min-width: 660px;
+  min-width: 600px;
   border-collapse: collapse;
   background: var(--tarjeta);
 }
 
 th, td {
-  padding: 0.9rem 1rem;
+  padding: 0.85rem 1rem;
   border-bottom: 2px solid var(--borde);
   text-align: left;
   font-size: 0.9rem;
   vertical-align: middle;
+  overflow-wrap: anywhere;
 }
 
 th {
@@ -260,6 +367,8 @@ th {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 tbody tr:hover {
@@ -270,17 +379,18 @@ tbody tr:last-child td {
   border-bottom: 0;
 }
 
-td:last-child {
-  display: flex;
-  gap: 0.4rem;
-  flex-wrap: wrap;
-  align-items: center;
-}
-
 td:last-child .boton {
+  margin: 0.15rem 0.35rem 0.15rem 0;
   padding: 0.4rem 0.8rem;
   font-size: 0.82rem;
   border-radius: 6px;
+}
+
+td[colspan] .publicacion-img {
+  width: auto;
+  max-width: min(100%, 360px);
+  max-height: 260px;
+  margin: 0.75rem 0 0;
 }
 
 .mensaje {
@@ -293,106 +403,35 @@ td:last-child .boton {
 .mensaje-exito { color: var(--exito); }
 .mensaje-error { color: var(--peligro); }
 
-.pie {
-  padding: 1.5rem;
-  border-top: 2px solid var(--borde);
-  background: var(--tarjeta);
-  color: var(--texto-suave);
-  font-size: 0.85rem;
-  text-align: center;
-}
-
-[hidden] {
-  display: none !important;
-}
-
-@media (max-width: 640px) {
-  .encabezado { padding: 1rem; }
-  .encabezado .contenedor { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
-  .contenedor { padding: 1.25rem 0.75rem; }
-  .tarjeta, .tarjeta-login { padding: 1.5rem 1.25rem; }
-  .barra-superior { flex-direction: column; align-items: stretch; }
-  .barra-superior .boton { width: 100%; }
-}
-
-select,
-textarea {
-  width: 100%;
-  padding: 0.8rem 1rem;
-  border: 2px solid var(--borde);
-  border-radius: 8px;
-  background: var(--campo);
-  color: var(--texto);
-  font: inherit;
-  font-size: 0.95rem;
-  transition: var(--transicion);
-}
-
-select:focus,
-textarea:focus {
-  outline: none;
-  border-color: var(--rojo);
-  box-shadow: 0 0 0 3px var(--rojo-suave);
-}
-
-textarea {
-  resize: vertical;
-  min-height: 90px;
-}
-
-.rejilla-form {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 0 1rem;
-}
-
-.rejilla-form .campo-ancho {
-  grid-column: 1 / -1;
-}
-
-.subtitulo {
-  font-size: 1.05rem;
-  font-weight: 700;
-  margin: 1.75rem 0 0.75rem;
-}
-
-.accesos {
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-/* Tablas cuya última columna NO son botones */
-.tabla-simple td:last-child {
-  display: table-cell;
-}
-
-/* ===== Tarjetas de publicaciones ===== */
 .herramientas {
   display: flex;
-  gap: 1rem;
+  gap: 0 1rem;
   flex-wrap: wrap;
   margin-bottom: 1rem;
 }
 
 .herramientas > * {
-  flex: 1 1 200px;
+  flex: 1 1 220px;
+  min-width: 0;
 }
 
 .rejilla {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 1.25rem;
 }
 
 .publicacion {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  min-width: 0;
   padding: 1.25rem;
   border: 2px solid var(--borde);
   border-radius: var(--radio);
   background: var(--tarjeta);
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .publicacion h3 {
@@ -440,19 +479,107 @@ textarea {
 .etiqueta-donacion { background: #d1fae5; color: var(--exito); }
 
 .publicacion-img {
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
-    border-radius: 8px;
-    margin-bottom: 0.75rem;
-    background: #e5e5e5;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  max-height: 260px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-bottom: 0.75rem;
+  background: #e5e5e5;
 }
 
 .portada-libro {
-    width: 48px;
-    height: 64px;
-    object-fit: cover;
-    border-radius: 4px;
-    display: block;
-    background: #e5e5e5;
+  display: block;
+  width: 56px;
+  height: 76px;
+  max-width: none;
+  object-fit: cover;
+  border-radius: 4px;
+  background: #e5e5e5;
+}
+
+.paginador {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: center;
+  margin: 1rem 0 1.5rem;
+}
+
+.chat-mensajes {
+  max-height: 320px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0.75rem 0;
+}
+
+.chat-mensajes p {
+  padding: 0.45rem 0.75rem;
+  border-radius: 8px;
+  max-width: min(80%, 560px);
+  overflow-wrap: anywhere;
+}
+
+.chat-mio { align-self: flex-end; background: #e8eefc; }
+.chat-otro { align-self: flex-start; background: #f1f1f1; }
+
+.chat-form {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.chat-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+.chat-form .boton {
+  flex-shrink: 0;
+}
+
+.pie {
+  padding: 1.5rem var(--margen);
+  border-top: 2px solid var(--borde);
+  background: var(--tarjeta);
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 640px) {
+  .encabezado .contenedor {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .barra-superior {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .barra-superior h2 {
+    margin-right: 0;
+  }
+
+  .barra-superior .boton {
+    width: 100%;
+  }
+
+  .publicacion-img {
+    max-height: 220px;
+  }
+
+  .chat-mensajes p {
+    max-width: 92%;
+  }
 }

@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Administración | C.A.M.P.U.S</title>
     <link rel="stylesheet" href="/css/estilos.css">
+    <script src="/js/paginacion.js" defer></script>
     <script src="/js/admin.js" defer></script>
 </head>
 <body>
@@ -22,11 +23,17 @@
                 <button id="btnCerrarSesion" class="boton boton-secundario">Cerrar sesión</button>
             </div>
             <p id="mensaje" class="mensaje" role="status" aria-live="polite"></p>
+            <div class="campo">
+                <label for="buscarUsuario">Buscar por CUI o nombre</label>
+                <input type="text" id="buscarUsuario" placeholder="Ej: 20231234 o Juan">
+            </div>
             <div class="tabla-contenedor">
                 <table>
                     <thead>
                         <tr>
                             <th>ID</th>
+                            <th>CUI</th>
+                            <th>Nombre</th>
                             <th>Usuario</th>
                             <th>Correo</th>
                             <th>Rol</th>
@@ -36,10 +43,11 @@
                         </tr>
                     </thead>
                     <tbody id="tablaUsuarios">
-                        <tr><td colspan="7">Cargando usuarios...</td></tr>
+                        <tr><td colspan="9">Cargando usuarios...</td></tr>
                     </tbody>
                 </table>
             </div>
+            <div id="paginadorUsr"></div>
         </section>
     </main>
 </body>

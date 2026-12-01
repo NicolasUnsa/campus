@@ -5,6 +5,10 @@ const { limpiar } = require('../utils/sanitizar');
 const textoSeguro = (min, max) =>
     z.string().trim().min(min).max(max).transform(limpiar);
 
+
+const mensajeSchema = z.object({ texto: textoSeguro(1, 500) });
+const avisoSchema = z.object({ aviso: textoSeguro(5, 300) });
+
 // bcrypt solo usa los primeros 72 bytes
 const passwordSchema = z
     .string()
@@ -118,5 +122,5 @@ const restablecerSchema = z.object({
 
 module.exports = {loginSchema, registroSchema, estadoSchema, idParamSchema, textoSeguro,
     libroSchema, ejemplarSchema, libroIdSchema, publicacionSchema, 
-    solicitudSchema, respuestaSchema, reporteSchema, calificacionSchema, restablecerSchema
+    solicitudSchema, respuestaSchema, reporteSchema, calificacionSchema, restablecerSchema, mensajeSchema, avisoSchema
 };

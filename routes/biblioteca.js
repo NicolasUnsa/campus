@@ -8,6 +8,7 @@ const {
 const { subirImagenPublicacion } = require('../middleware/subidas');
 const { limiteSubidas } = require('../middleware/limitadores');
 const { subirImagen, borrarImagen } = require('../utils/supabase');
+const { leerPagina, respuestaPagina } = require('../utils/paginar');
 
 const router = express.Router();
 router.use(requiereAutenticacion);   
@@ -37,13 +38,26 @@ const ESTADO_CALCULADO = `
 
 router.get('/libros', async (req, res, next) => {
     try {
+        const { pagina, limite, offset } = leerPagina(req.query, 50, 10);
+        const q = `%${(req.query.q || '').trim().slice(0, 60).replace(/[\\%_]/g, '\\$&')}%`;
+        const cond = n => `(l.titulo ILIKE $${n} OR l.autor ILIKE $${n} OR COALESCE(l.categoria,'') ILIKE $${n})`;
+        const total = await pool.query(`SELECT COUNT(*) FROM biblioteca.libros l WHERE ${cond(1)}`, [q]);
         const r = await pool.query(
             `SELECT l.id, l.titulo, l.autor, l.isbn, l.categoria, l.imagen_url,
                     ${DISPONIBLES_PARA_MI} AS disponibles
              FROM biblioteca.libros l
-             ORDER BY l.titulo`,
-            [req.cuenta.id]
+             WHERE ${cond(2)}
+             ORDER BY l.titulo LIMIT $3 OFFSET $4`,
+            [req.cuenta.id, q, limite, offset]
         );
+        res.json(respuestaPagina(r.rows, Number(total.rows[0].count), pagina, limite));
+    } catch (e) { next(e); }
+});
+
+// lista completa solo para el selector de copias (admin)
+router.get('/libros/lista', requiereAdmin, async (req, res, next) => {
+    try {
+        const r = await pool.query('SELECT id, titulo FROM biblioteca.libros ORDER BY titulo');
         res.json(r.rows);
     } catch (e) { next(e); }
 });

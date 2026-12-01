@@ -4,34 +4,43 @@ const validar = require('../middleware/validar');
 const { requiereAutenticacion, requiereAdmin } = require('../middleware/auth');
 const {
     publicacionSchema, solicitudSchema, respuestaSchema,
-    reporteSchema, calificacionSchema, idParamSchema
+    reporteSchema, calificacionSchema, idParamSchema, mensajeSchema, avisoSchema
 } = require('../schemas/validaciones');
 const { subirImagenPublicacion } = require('../middleware/subidas');
 const { limiteSubidas } = require('../middleware/limitadores');
 const { subirImagen, borrarImagen } = require('../utils/supabase');
+
+const { leerPagina, respuestaPagina } = require('../utils/paginar');
 
 const router = express.Router();
 router.use(requiereAutenticacion);  
 
 router.get('/publicaciones', async (req, res, next) => {
     try {
+        const { pagina, limite, offset } = leerPagina(req.query, 24, 9);
+        const q = `%${(req.query.q || '').trim().slice(0, 60).replace(/[\\%_]/g, '\\$&')}%`;
+        const tipo = ['venta', 'intercambio', 'donacion'].includes(req.query.tipo) ? req.query.tipo : null;
+        const filtro = `p.estado = 'disponible'
+            AND ($1::text IS NULL OR p.tipo::text = $1::text)
+            AND (p.titulo ILIKE $2 OR COALESCE(p.categoria,'') ILIKE $2 OR COALESCE(p.descripcion,'') ILIKE $2)`;
+        const total = await pool.query(`SELECT COUNT(*) FROM circular.publicaciones p WHERE ${filtro}`, [tipo, q]);
         const r = await pool.query(
             `SELECT p.id, p.usuario_id, p.titulo, p.descripcion, p.categoria, p.tipo,
-                    p.precio, p.condicion, p.imagen_url, p.fecha_publicacion,
-                    u.usuario AS vendedor
+                    p.precio, p.condicion, p.imagen_url, p.fecha_publicacion, u.usuario AS vendedor
              FROM circular.publicaciones p
              JOIN public.usuarios u ON u.id = p.usuario_id
-             WHERE p.estado = 'disponible'
-             ORDER BY p.fecha_publicacion DESC`
+             WHERE ${filtro}
+             ORDER BY p.fecha_publicacion DESC LIMIT $3 OFFSET $4`,
+            [tipo, q, limite, offset]
         );
-        res.json(r.rows);
+        res.json(respuestaPagina(r.rows, Number(total.rows[0].count), pagina, limite));
     } catch (e) { next(e); }
 });
 
 router.get('/publicaciones/mias', async (req, res, next) => {
     try {
         const r = await pool.query(
-            `SELECT id, titulo, tipo, precio, estado, fecha_publicacion
+            `SELECT id, titulo, descripcion, categoria, tipo, precio, condicion, estado, fecha_publicacion, aviso_admin
              FROM circular.publicaciones
              WHERE usuario_id = $1
              ORDER BY fecha_publicacion DESC`,
@@ -73,22 +82,77 @@ router.post('/publicaciones', limiteSubidas, subirImagenPublicacion, validar(pub
     }
 );
 
-router.patch('/publicaciones/:id/entregar', validar(idParamSchema, 'params'),
+router.patch('/publicaciones/:id', limiteSubidas, subirImagenPublicacion,
+    validar(idParamSchema, 'params'), validar(publicacionSchema),
     async (req, res, next) => {
+        let imagenNueva = null;
         try {
-            const r = await pool.query(
-                `UPDATE circular.publicaciones SET estado = 'entregado'
-                 WHERE id = $1 AND usuario_id = $2 AND estado = 'reservado'
-                 RETURNING id`,
+            const { titulo, descripcion, categoria, tipo, precio, condicion } = req.body;
+            const actual = await pool.query(
+                `SELECT imagen_url FROM circular.publicaciones
+                 WHERE id = $1 AND usuario_id = $2 AND estado = 'disponible'`,
                 [req.params.id, req.cuenta.id]
             );
-            if (r.rowCount === 0) {
-                return res.status(404).json({ message: 'Publicación reservada no encontrada.' });
+            if (actual.rows.length === 0) {
+                return res.status(404).json({ message: 'Publicación no encontrada o ya no se puede editar.' });
             }
-            res.json({ message: 'Marcada como entregada.' });
-        } catch (e) { next(e); }
+            if (req.file) {
+                imagenNueva = await subirImagen(req.file.buffer, req.file.mimetype, `publicaciones/${req.cuenta.id}`);
+            }
+            const r = await pool.query(
+                `UPDATE circular.publicaciones
+                 SET titulo=$1, descripcion=$2, categoria=$3, tipo=$4, precio=$5, condicion=$6,
+                     imagen_url = COALESCE($7, imagen_url), aviso_admin = NULL
+                 WHERE id = $8 RETURNING *`,
+                [titulo, descripcion || null, categoria || null, tipo,
+                 tipo === 'venta' ? precio : null, condicion || null, imagenNueva, req.params.id]
+            );
+            if (imagenNueva) await borrarImagen(actual.rows[0].imagen_url);
+            res.json(r.rows[0]);
+        } catch (e) {
+            if (imagenNueva) await borrarImagen(imagenNueva);
+            next(e);
+        }
     }
 );
+
+router.patch('/solicitudes/:id/confirmar', validar(idParamSchema, 'params'), async (req, res, next) => {
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        const s = await client.query(
+            `SELECT s.publicacion_id, p.usuario_id AS vendedor_id
+             FROM circular.solicitudes s JOIN circular.publicaciones p ON p.id = s.publicacion_id
+             WHERE s.id = $1 AND s.estado = 'aceptada' AND p.estado = 'reservado'
+               AND (s.solicitante_id = $2 OR p.usuario_id = $2)
+             FOR UPDATE OF s`,
+            [req.params.id, req.cuenta.id]
+        );
+        if (s.rowCount === 0) {
+            await client.query('ROLLBACK');
+            return res.status(404).json({ message: 'Solicitud no encontrada.' });
+        }
+        const columna = s.rows[0].vendedor_id === req.cuenta.id ? 'entregado_vendedor' : 'recibido_solicitante';
+        const r = await client.query(
+            `UPDATE circular.solicitudes SET ${columna} = true WHERE id = $1
+             RETURNING entregado_vendedor, recibido_solicitante`, [req.params.id]);
+        const completo = r.rows[0].entregado_vendedor && r.rows[0].recibido_solicitante;
+        if (completo) {
+            await client.query(`UPDATE circular.publicaciones SET estado = 'entregado' WHERE id = $1`,
+                [s.rows[0].publicacion_id]);
+            await client.query('DELETE FROM circular.mensajes WHERE solicitud_id = $1', [req.params.id]);
+        }
+        await client.query('COMMIT');
+        res.json({
+            completo,
+            message: completo ? 'Entrega confirmada por ambos. El chat fue borrado.'
+                              : 'Confirmación registrada. Falta la otra parte.'
+        });
+    } catch (e) {
+        await client.query('ROLLBACK').catch(() => {});
+        next(e);
+    } finally { client.release(); }
+});
 
 router.delete('/publicaciones/:id', validar(idParamSchema, 'params'),
     async (req, res, next) => {
@@ -156,7 +220,7 @@ router.post('/publicaciones/:id/solicitudes',
 router.get('/solicitudes/recibidas', async (req, res, next) => {
     try {
         const r = await pool.query(
-            `SELECT s.id, p.titulo, u.usuario AS solicitante, s.mensaje, s.estado, s.fecha
+            `SELECT s.id, p.titulo, u.usuario AS solicitante, s.mensaje, s.estado, s.fecha, s.entregado_vendedor, s.recibido_solicitante, p.estado AS estado_pub
              FROM circular.solicitudes s
              JOIN circular.publicaciones p ON p.id = s.publicacion_id
              JOIN public.usuarios u ON u.id = s.solicitante_id
@@ -171,7 +235,7 @@ router.get('/solicitudes/recibidas', async (req, res, next) => {
 router.get('/solicitudes/enviadas', async (req, res, next) => {
     try {
         const r = await pool.query(
-            `SELECT s.id, p.titulo, v.usuario AS vendedor, s.estado, s.fecha,
+            `SELECT s.id, p.titulo, v.usuario AS vendedor, s.estado, s.fecha, s.entregado_vendedor, s.recibido_solicitante, p.estado AS estado_pub,
                     EXISTS (SELECT 1 FROM circular.calificaciones c
                             WHERE c.solicitud_id = s.id AND c.calificador_id = $1) AS calificada
              FROM circular.solicitudes s
@@ -249,6 +313,47 @@ router.post('/solicitudes/:id/calificar',
     }
 );
 
+async function chatPermitido(solicitudId, usuarioId) {
+    const r = await pool.query(
+        `SELECT 1 FROM circular.solicitudes s
+         JOIN circular.publicaciones p ON p.id = s.publicacion_id
+         WHERE s.id = $1 AND s.estado IN ('pendiente','aceptada') AND p.estado <> 'entregado'
+           AND (s.solicitante_id = $2 OR p.usuario_id = $2)`,
+        [solicitudId, usuarioId]
+    );
+    return r.rowCount > 0;
+}
+
+router.get('/solicitudes/:id/mensajes', validar(idParamSchema, 'params'), async (req, res, next) => {
+    try {
+        if (!(await chatPermitido(req.params.id, req.cuenta.id))) {
+            return res.status(404).json({ message: 'Chat no disponible.' });
+        }
+        const r = await pool.query(
+            `SELECT m.id, m.texto, m.fecha, m.emisor_id, u.usuario AS emisor
+             FROM circular.mensajes m JOIN public.usuarios u ON u.id = m.emisor_id
+             WHERE m.solicitud_id = $1 ORDER BY m.id LIMIT 200`,
+            [req.params.id]
+        );
+        res.json(r.rows);
+    } catch (e) { next(e); }
+});
+
+router.post('/solicitudes/:id/mensajes', validar(idParamSchema, 'params'), validar(mensajeSchema),
+    async (req, res, next) => {
+        try {
+            if (!(await chatPermitido(req.params.id, req.cuenta.id))) {
+                return res.status(404).json({ message: 'Chat no disponible.' });
+            }
+            await pool.query(
+                `INSERT INTO circular.mensajes (solicitud_id, emisor_id, texto) VALUES ($1, $2, $3)`,
+                [req.params.id, req.cuenta.id, req.body.texto]
+            );
+            res.status(201).json({ message: 'Enviado.' });
+        } catch (e) { next(e); }
+    }
+);
+
 router.post('/publicaciones/:id/reportes',
     validar(idParamSchema, 'params'), validar(reporteSchema),
     async (req, res, next) => {
@@ -277,9 +382,12 @@ router.post('/publicaciones/:id/reportes',
 router.get('/reportes', requiereAdmin, async (req, res, next) => {
     try {
         const r = await pool.query(
-            `SELECT r.id, r.publicacion_id, p.titulo, u.usuario AS reportado_por, r.motivo
+            `SELECT r.id, r.publicacion_id, p.titulo, p.descripcion, p.categoria, p.tipo, p.precio,
+                    p.condicion, p.imagen_url, p.aviso_admin, v.usuario AS vendedor,
+                    u.usuario AS reportado_por, r.motivo
              FROM circular.reportes r
              JOIN circular.publicaciones p ON p.id = r.publicacion_id
+             JOIN public.usuarios v ON v.id = p.usuario_id
              JOIN public.usuarios u ON u.id = r.reportado_por
              WHERE r.estado = 'abierto'
              ORDER BY r.id DESC`
@@ -287,6 +395,23 @@ router.get('/reportes', requiereAdmin, async (req, res, next) => {
         res.json(r.rows);
     } catch (e) { next(e); }
 });
+
+router.patch('/reportes/:id/solicitar-cambio', requiereAdmin,
+    validar(idParamSchema, 'params'), validar(avisoSchema),
+    async (req, res, next) => {
+        try {
+            const r = await pool.query(
+                `UPDATE circular.publicaciones p SET aviso_admin = $1
+                 FROM circular.reportes r
+                 WHERE r.id = $2 AND r.estado = 'abierto' AND p.id = r.publicacion_id
+                 RETURNING p.id`,
+                [req.body.aviso, req.params.id]
+            );
+            if (r.rowCount === 0) return res.status(404).json({ message: 'Reporte no encontrado.' });
+            res.json({ message: 'Aviso enviado al dueño.' });
+        } catch (e) { next(e); }
+    }
+);
 
 router.patch('/reportes/:id/resolver', requiereAdmin, validar(idParamSchema, 'params'),
     async (req, res, next) => {
