@@ -312,6 +312,7 @@ app.patch(
     }
 );
 
+
 app.delete(
     '/api/admin/usuarios/:id',
     requiereAutenticacion,
@@ -321,9 +322,23 @@ app.delete(
         try {
             const { id } = req.params;
 
-            if (id === req.cuenta.id) {
+            if (Number(id) === Number(req.cuenta.id)) {
                 return res.status(400).json({
                     message: 'No puedes eliminar tu propia cuenta.'
+                });
+            }
+
+            const prestamosPendientes = await pool.query(
+                `SELECT COUNT(*)::int AS total
+                 FROM biblioteca.prestamos
+                 WHERE usuario_id = $1
+                 AND estado IS DISTINCT FROM 'devuelto'`,
+                [id]
+            );
+
+            if (prestamosPendientes.rows[0].total > 0) {
+                return res.status(409).json({
+                    message: 'No se puede eliminar este usuario porque tiene préstamos pendientes de devolución.'
                 });
             }
 
@@ -331,15 +346,23 @@ app.delete(
                 'DELETE FROM usuarios WHERE id = $1 RETURNING id, usuario',
                 [id]
             );
+
             if (resultado.rows.length === 0) {
-                return res.status(404).json({ message: 'Usuario no encontrado.' });
+                return res.status(404).json({
+                    message: 'Usuario no encontrado.'
+                });
             }
-            res.json({ message: 'Usuario eliminado correctamente.' });
+
+            res.json({
+                message: 'Usuario eliminado correctamente.'
+            });
+
         } catch (error) {
             next(error);
         }
     }
 );
+
 
 // El admin genera un enlace de 15 min para que el estudiante cambie su clave
 app.post(
