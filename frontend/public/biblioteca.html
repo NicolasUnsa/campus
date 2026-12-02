@@ -9,7 +9,7 @@
     <script src="/js/paginacion.js" defer></script>
     <script src="/js/biblioteca.js" defer></script>
 </head>
-<body class="pagina-interna pagina-modulo">
+<body class="pagina-interna pagina-modulo pagina-biblioteca">
     <header class="encabezado encabezado-modulo">
         <div class="contenedor">
             <a class="marca" href="/inicio.html" aria-label="C.A.M.P.U.S, ir al panel principal">
@@ -27,8 +27,31 @@
     </header>
 
     <main class="contenedor">
+        <section class="hero-servicio hero-biblioteca" aria-labelledby="tituloBienvenidaBiblioteca">
+            <div class="hero-servicio-contenido">
+                <p class="hero-servicio-etiqueta">LECTURA, DESCUBRIMIENTO Y APRENDIZAJE</p>
+                <h2 id="tituloBienvenidaBiblioteca">Tu próxima lectura<br><span>comienza aquí.</span></h2>
+                <p>Explora el catálogo, revisa qué libros están disponibles y lleva el control de tus préstamos y reservas.</p>
+                <div class="hero-servicio-pistas" aria-label="Servicios de biblioteca">
+                    <span>Catálogo</span>
+                    <span>Préstamos</span>
+                    <span>Reservas</span>
+                </div>
+                <a class="hero-servicio-enlace" href="#catalogo">Explorar catálogo <span aria-hidden="true">→</span></a>
+            </div>
+            <div class="hero-servicio-arte arte-biblioteca" aria-hidden="true">
+                <span class="arte-anillo"></span>
+                <div class="libros-ilustrados">
+                    <span class="libro-ilustrado libro-ilustrado-uno"><span>LECTURA</span></span>
+                    <span class="libro-ilustrado libro-ilustrado-dos"><span>LEE Y CRECE</span></span>
+                    <span class="libro-ilustrado libro-ilustrado-tres"><span>IDEAS</span></span>
+                </div>
+                <span class="arte-etiqueta-servicio">Un libro, nuevas posibilidades</span>
+            </div>
+        </section>
+
         <!-- CATÁLOGO -->
-        <section class="tarjeta">
+        <section id="catalogo" class="tarjeta">
             <div class="barra-superior">
                 <h2>Catálogo de libros</h2>
                 <a class="boton boton-secundario" href="/inicio.html">← Volver al inicio</a>
@@ -63,7 +86,7 @@
         <div id="paginadorCat"></div>
 
         <!-- MIS PRÉSTAMOS -->
-        <section class="tarjeta">
+        <section id="prestamos" class="tarjeta">
             <h2>Mis préstamos</h2>
             <p class="texto-secundario">Máximo 3 préstamos activos, de 7 días cada uno.</p>
             <div class="tabla-contenedor">
@@ -83,7 +106,7 @@
             </div>
         </section>
 
-        <section class="tarjeta">
+        <section id="reservas" class="tarjeta">
             <h2>Mis reservas</h2>
             <p class="texto-secundario">Reserva un libro cuando no tenga copias disponibles.</p>
             <div class="tabla-contenedor">

@@ -9,7 +9,7 @@
     <script src="/js/paginacion.js" defer></script>
     <script src="/js/circular.js" defer></script>
 </head>
-<body class="pagina-interna pagina-modulo">
+<body class="pagina-interna pagina-modulo pagina-circular">
     <header class="encabezado encabezado-modulo">
         <div class="contenedor">
             <a class="marca" href="/inicio.html" aria-label="C.A.M.P.U.S, ir al panel principal">
@@ -27,6 +27,36 @@
     </header>
 
     <main class="contenedor">
+        <section class="hero-servicio hero-circular" aria-labelledby="tituloBienvenidaCircular">
+            <div class="hero-servicio-contenido">
+                <p class="hero-servicio-etiqueta">REUTILIZA, INTERCAMBIA Y COMPARTE</p>
+                <h2 id="tituloBienvenidaCircular">Lo que ya no usas<br><span>puede servirle a alguien.</span></h2>
+                <p>Encuentra materiales para tu vida universitaria y dales una nueva vuelta junto a otros estudiantes.</p>
+                <div class="hero-servicio-pistas" aria-label="Opciones para compartir materiales">
+                    <span>Venta</span>
+                    <span>Intercambio</span>
+                    <span>Donación</span>
+                </div>
+                <a class="hero-servicio-enlace" href="#publicar-material">Publicar un material <span aria-hidden="true">→</span></a>
+            </div>
+            <div class="hero-servicio-arte arte-circular" aria-hidden="true">
+                <span class="arte-anillo"></span>
+                <div class="material-ilustrado">
+                    <span class="material-cinta">CIRCULAR</span>
+                    <span class="material-mochila">
+                        <svg viewBox="0 0 100 100" fill="none">
+                            <path d="M32 36v-7a18 18 0 0 1 36 0v7M26 40c0-5 4-9 9-9h30c5 0 9 4 9 9v38c0 5-4 9-9 9H35c-5 0-9-4-9-9V40Z" />
+                            <path d="M35 42h30v18H35zM39 31v-5a11 11 0 0 1 22 0v5M39 60v11h22V60M20 47v23M80 47v23" />
+                        </svg>
+                    </span>
+                    <span class="material-titulo">Materiales con<br>una nueva historia</span>
+                    <span class="material-detalle"><span></span> Listos para circular</span>
+                </div>
+                <span class="insignia-circular insignia-uno">Comparte</span>
+                <span class="insignia-circular insignia-dos">Reutiliza</span>
+            </div>
+        </section>
+
         <section class="tarjeta">
             <div class="barra-superior">
                 <h2>Materiales disponibles</h2>
@@ -57,7 +87,7 @@
             <div id="paginadorPub"></div>
         </section>
 
-        <section class="tarjeta">
+        <section id="publicar-material" class="tarjeta">
             <h2>Publicar un material</h2>
             <p class="texto-secundario">Libros, apuntes, calculadoras o cualquier material que ya no uses.</p>
             <form id="formPublicacion">
